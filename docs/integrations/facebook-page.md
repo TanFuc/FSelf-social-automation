@@ -1,0 +1,11 @@
+# Facebook Page adapter
+
+Graph base `https://graph.facebook.com/{VERSION}`; token Page-specific. Verify exact endpoint/params with official docs and app capability. Organic only. Single photo: POST `/{page-id}/photos` with `url`, `caption`, published=true; effect boundary is call itself. Save returned post/photo ID; verify read/permalink (photo id not always post id). Multiple photos: create each unpublished (`published=false`) and persist IDs, then POST `/{page-id}/feed` with `message`, `attached_media` referencing IDs as documented. Partial create failures resume known IDs; orphan unpublished content cleanup only if supported and owner authorized. Do not log URLs.
+
+## Video / Reels (MVP URL-based)
+1. Check vertical and duration capability; `POST /{page-id}/video_reels` upload_phase=start (official examples use /me with Page token); persist `video_id`, `upload_url`. Validate returned host allowlist `rupload.facebook.com` HTTPS; don't forward arbitrary URL.
+2. For hosted upload, POST returned upload_url with documented OAuth Page token header and `file_url: <signed GET R2 URL>` header (confirm current protocol). Direct binary fallback uses offset/file_size/raw bytes only if separately tested, not first MVP. Persist intent for each phase. No multipart form guess.
+3. Poll video status via `GET /{video-id}?fields=status` and interpret upload/processing/publishing fields according to verified API. Finish `POST /{page-id}/video_reels` upload_phase=finish, video_id, video_state=PUBLISHED, description=caption when upload stage complete according to provider. Continue verify until published. Do not treat finish success as published without status/read check. Sequence details and state mapping confirmed against pinned version.
+4. Save verified video/post external ID + permalink when readable. If polling deadline elapsed, UNKNOWN_OUTCOME, do not create another Reel. R2 refs kept until safe cleanup.
+
+Ordinary Page video endpoint `/{page-id}/videos` and Graph Video host may vary; implement only after capability verification; route compatible short vertical video as Reel. Do not automatically force all video clips into one Reel; each media job distinct unless owner-approved montage. Max/format targets are in media-processing.md, provider constraints checked. Reference official Meta Postman Facebook collection (references.md).

@@ -1,0 +1,2 @@
+# Threads style
+Write 30–80 Vietnamese words, conversational, 0–1 hashtag/topic and 0–1 emoji preferred. Natural hooks, questions, bữa cơm, chuyện đi chợ, tiện sơ chế. Use “sốp”, “mấy ní” sparingly; not every post. Do not aggressively ask follow or spam. One idea per post. Use image/video only if relevant. No price by default. Example with explicit facts: “Mấy ní ở Gò Vấp tối nay tính nấu gì? Nay sốp có cá mòi, ai ngại làm cá thì để sốp làm giúp nha.” Avoid claiming today without current stock fact.

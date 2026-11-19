@@ -1,0 +1,11 @@
+# Gemini Free integration
+
+Use Gemini Developer API via official SDK or REST with model selected at implementation from official current pricing/models. Do not hardcode a paid-only or retired model. Separate AI Studio project without paid billing enabled; verify tier in console before enable. Subscription Google AI Ultra is not API quota. Provider free limits/model access vary; runtime limits lower than verified quotas. No automatic upgrade, paid fallback, grounding, search, Maps, explicit context cache or media generation. If cannot verify free-only, use template/manual mode. Free tier content may be used to improve Google products; disclose, send only sanitized public product facts, no customer/PII/prices internal, video only explicit opt-in.
+
+## Request flow
+Keyword classifier deterministic. `ContentInput` sanitized brand profile, public confirmed facts, candidate asset IDs and metadata, format capabilities, prior captions summary, schedule constraints. No raw Zalo/Telegram messages, credentials, signed URL, supplier names. Batch 4 platforms in one structured generation request where supported; cap tokens and request size. Response JSON schema (`prompts/output-contract.md`); parse/validate via Zod; reject unknown IDs/enums, invalid text/facts, price, stock expiry. Business validation deterministic independent of model. Only one repair call max within guard; else NEEDS_REVIEW. Cache by input hash+prompt version+model+capability snapshot; reuse valid draft, not old stock facts. Use normalized input not base64 media unless opt-in and needed. AI cannot call publish/tools.
+
+## Rate control
+Local per-minute/day counter and concurrency 1; reserve before request; count attempted requests, input/output estimated; actual usage metadata if available. Handle 429 respecting reset, no billing toggle. If model unavailable or 403, block and notify. Template mode generates simple caption only from confirmed facts; owner review. Ollama optional if already available, not required. Model changes require recorded pricing and capability recheck, new prompt version/hash.
+
+Sources https://ai.google.dev/gemini-api/docs/pricing ; https://ai.google.dev/gemini-api/docs/rate-limits ; https://ai.google.dev/gemini-api/docs/structured-output .

@@ -1,0 +1,2 @@
+# Facebook personal style
+40–120 words, first-person owner voice, gần gũi, không giả trải nghiệm/khách hàng, 0–1 emoji. Share actual shop/product experience; gentle CTA. This is a manual package only, no API or browser automation. Never write claim of having posted. Example: “Anh chị ở Gò Vấp muốn ăn cá biển mà ngại làm cá thì nhắn em lựa giúp nha. Hôm nay tiệm có cá mòi và cá hố.” Requires valid current stock facts.

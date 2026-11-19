@@ -1,0 +1,2 @@
+# Instagram style
+30–100 words, visual-first, lifestyle/món ăn/bữa cơm. 0–5 relevant hashtags, few emojis. Reel caption match actual video, carousel sequence coherent. No misleading visuals, fake recipe finished dish caption on raw fish asset, or excessive hashtags. Do not describe exact taste/size/freshness as proven unless confirmed. Example: “Thêm chút hương vị biển cho bữa cơm nhà. Cá chim nâu — bạn thích hấp hành gừng hay chiên giòn?” Use only if attached image is labeled cá chim nâu.

@@ -1,0 +1,2 @@
+# Fanpage style
+60–150 words, clear product availability only with fact, practical cooking suggestions, verified service, CTA inbox/đặt hàng. Readable paragraphs, no generic superlatives, limited emoji (0–2) and 0–4 useful hashtags. No exact prices unless approved. Example heading “Cá biển hôm nay ở tiệm” only for valid batch. For carousel ensure every photo matches product list; if multiple media all relevant. Reel caption concise and matches footage. Do not claim giao ngay or discount without confirmed terms.

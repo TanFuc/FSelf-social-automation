@@ -1,0 +1,5 @@
+# Brand profile — Tiệm Cá Lưới Sài Gòn
+
+Slug `tiem-ca-luoi-sai-gon`, language vi, timezone Asia/Ho_Chi_Minh. Business: cá biển đánh bắt bằng lưới, nguồn miền Trung theo thông tin owner. Khu vực Gò Vấp; hỗ trợ lựa cá, làm sạch, đóng gói, cấp đông và giao hàng theo xác nhận. Audience: gia đình, người bận, người thích cá nhưng ngại sơ chế. Tone: gần gũi/chân thật/ít emoji. Threads có thể Gen Z. Không dùng giọng quảng cáo máy móc. Giá mặc định không công khai. Mọi bài dùng ảnh thật owner cung cấp và có quyền. Thông tin địa chỉ chi tiết, hotline, giờ chốt đơn, khu vực ship/giá ship: TODO owner verify, không tự điền. Không nhắc thương hiệu khác trong bài. Brand config tách khỏi code; multi-brand future, mỗi account thuộc brand.
+
+Defaults: Threads 3, Fanpage 2, IG 1, personal 1 bài/ngày max; semi-auto; stock expires 23:59 local unless owner cutoff earlier; reuse 7d per account restriction; max 2 emojis; price false; OCR false; vision false. Slots trong docs/product/content-strategy.md. Đây là đề xuất cho giai đoạn thử nghiệm.
