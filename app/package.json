@@ -1,0 +1,33 @@
+{
+  "name": "social-media-automation-hub",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src scripts tests",
+    "build": "tsc",
+    "test": "tsc && node --test dist/tests/unit/*.test.js",
+    "test:integration": "tsc && node --test --test-concurrency=1 dist/tests/integration/*.test.js",
+    "check": "npm run lint && tsc --noEmit && npm run test",
+    "start": "node dist/src/index.js",
+    "dev": "tsc && node dist/src/index.js",
+    "migrate": "tsc && node dist/scripts/migrate.js"
+  },
+  "dependencies": {
+    "pg": "8.23.1",
+    "sharp": "0.35.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.0",
+    "@types/pg": "8.23.1",
+    "eslint": "10.15.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.73.0"
+  }
+}

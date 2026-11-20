@@ -1,0 +1,54 @@
+name: social-automation
+services:
+  postgres:
+    image: postgres@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+    environment:
+      POSTGRES_USER: social
+      POSTGRES_DB: social
+      POSTGRES_PASSWORD: ${SOCIAL_POSTGRES_PASSWORD:?Set a local password}
+    volumes:
+      - social_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U social -d social"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+  social-service:
+    build: .
+    image: social-automation-service:local
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set a local social database URL}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set a local internal key}
+      BRAND_SLUG: ${BRAND_SLUG:?Set a local brand slug}
+      BOT_ALIAS: ${BOT_ALIAS:-primary}
+      TELEGRAM_MODE: ${TELEGRAM_MODE:-mock}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_ALLOWED_CHAT_IDS: ${TELEGRAM_ALLOWED_CHAT_IDS:-}
+      TELEGRAM_ALLOWED_USER_IDS: ${TELEGRAM_ALLOWED_USER_IDS:-}
+      TELEGRAM_INPUT_MODE: strict
+      TELEGRAM_REQUIRE_NEW_COMMAND: "true"
+      TELEGRAM_REQUIRE_DONE_COMMAND: "true"
+      TELEGRAM_IDLE_AUTO_SEAL: "false"
+      FREE_ONLY: "true"
+      ALLOW_PAID_SERVICES: "false"
+      R2_ENABLED: "false"
+      AI_MODE: mock
+      PUBLISH_MODE: dry_run
+      MEDIA_ROOT: /data/media
+      FILE_MAX_MB: ${FILE_MAX_MB:-200}
+      DISK_MIN_FREE_GB: ${DISK_MIN_FREE_GB:-5}
+    volumes:
+      - social_media:/data/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+volumes:
+  social_pgdata:
+  social_media:
