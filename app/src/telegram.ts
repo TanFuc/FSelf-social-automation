@@ -11,6 +11,10 @@ async function telegramCall<T>(cfg:Config,method:string,body:unknown,signal:Abor
   if (!data.ok) throw new Error('TELEGRAM_API_ERROR');
   return data.result;
 }
+export async function sendTelegramMessage(cfg:Config,chatId:string,body:string):Promise<number>{
+  const sent=await telegramCall<{message_id:number}>(cfg,'sendMessage',{chat_id:chatId,text:body},AbortSignal.timeout(30000));
+  return sent.message_id;
+}
 async function cursor(pool:pg.Pool,alias:string):Promise<number> {
   const q=await pool.query<{next_offset:string}>(`INSERT INTO social.telegram_cursor(bot_alias,next_offset)
     VALUES($1,0) ON CONFLICT(bot_alias) DO UPDATE SET bot_alias=EXCLUDED.bot_alias RETURNING next_offset`,[alias]);

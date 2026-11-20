@@ -40,8 +40,8 @@ export async function tickDrafts(pool:pg.Pool,maxItems=2,now=new Date()){
   const c=await pool.connect();let claimed=0,advanced=0,blocked=0;
   try {
     await c.query('BEGIN');
-    const plans=await c.query<{id:string;batch_id:string;snapshot:{groupId:string;revision:number;assetIds:string[]}[];brand_id:string}>(
-      `SELECT p.id,p.batch_id,b.snapshot,b.brand_id FROM social.content_plans p JOIN social.batches b ON b.id=p.batch_id
+    const plans=await c.query<{id:string;batch_id:string;snapshot:{groupId:string;revision:number;assetIds:string[]}[];brand_id:string;chat_id:string;owner_user_id:string}>(
+      `SELECT p.id,p.batch_id,b.snapshot,b.brand_id,b.chat_id,b.owner_user_id FROM social.content_plans p JOIN social.batches b ON b.id=p.batch_id
        WHERE p.state='PLANNED' FOR UPDATE OF p SKIP LOCKED LIMIT $1`,[maxItems]);
     for(const plan of plans.rows){
       claimed++;
@@ -62,9 +62,13 @@ export async function tickDrafts(pool:pg.Pool,maxItems=2,now=new Date()){
           if(facts.platforms!=='auto' && !facts.platforms.some(v=>platformMap[v]===account.platform)) continue;
           const caption=captionFor(account.platform,facts.product,facts.type,media.rows[0]?.media_kind??'photo');
           const hash=createHash('sha256').update(JSON.stringify([account.id,item.revision,caption,item.assetIds])).digest('hex');
-          await c.query(`INSERT INTO social.drafts(plan_id,group_id,account_id,revision,caption,content_hash,ordered_asset_ids,state,valid_until)
-            VALUES($1,$2,$3,$4,$5,$6,$7,'DRAFT',$8) ON CONFLICT(group_id,account_id,revision) DO NOTHING`,
+          const draft=await c.query<{id:string}>(`INSERT INTO social.drafts(plan_id,group_id,account_id,revision,caption,content_hash,ordered_asset_ids,state,valid_until)
+            VALUES($1,$2,$3,$4,$5,$6,$7,'DRAFT',$8) ON CONFLICT(group_id,account_id,revision) DO UPDATE SET id=social.drafts.id RETURNING id`,
             [plan.id,item.groupId,account.id,item.revision,caption,hash,item.assetIds,due]);
+          const draftId=draft.rows[0]!.id;
+          await c.query(`INSERT INTO social.telegram_outbox(draft_id,chat_id,recipient_user_id,body,state)
+            VALUES($1,$2,$3,$4,'PENDING') ON CONFLICT(draft_id) DO NOTHING`,
+            [draftId,plan.chat_id,plan.owner_user_id,`${account.platform}\n${caption}\n/approve ${draftId}`]);
           advanced++;
         }
       }
