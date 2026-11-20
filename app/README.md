@@ -29,6 +29,8 @@ docker compose ps
 
 `social-service` has no published host port. `readyz` stays unhealthy until the brand is seeded. Volumes are separate under Compose project `social-automation`; stopping services with `docker compose stop` preserves them. Do not use `down -v`. The existing n8n is not connected to this network or modified.
 
+Before applying new migrations to a persistent app database, make an app-schema backup in an existing private directory with `bash scripts/backup-db.sh /path/to/private/backups` from WSL. The script refuses an absent directory and existing target file. Media files and secrets require separate owner-controlled backup; restore has not yet been drilled, so do not use this as the only recovery plan.
+
 ## Strict Telegram input
 
 The implemented parser expects `/new`, a caption with `SP: ...` and optional `TAG: ...` on each photo/video or homogeneous album, then `/done`. Corrections use `/tag G001` plus a full replacement caption or reply to the receipt. `/remove G001` and `/cancel <batch UUID>` require a second `confirm` command. `/rights <batch UUID> confirm` records the operator's media rights assertion. `/drafts` shows template captions and `/approve <draft UUID>` approves one exact draft/account. The mock scheduler creates dry-run jobs only.

@@ -55,6 +55,10 @@ test('ST02/ST03/ST08/ST09: album order, separate groups, duplicate update, seal 
   assert.equal(q.rows[0]!.snapshot.length,2);
   assert.equal(q.rows[0]!.snapshot[0]!.assetIds.length,2);
   assert.equal((await ingestUpdate(pool,cfg,msg(6,{text:'/done'}))).code,'SEALED');
+  assert.equal((await ingestUpdate(pool,cfg,msg(7,{media_group_id:'album-a',photo:[{file_id:'late',file_size:9}]}))).code,'E_BATCH_REQUIRED');
+  const count=await pool.query<{n:string}>(`SELECT COUNT(*)::text AS n FROM social.assets WHERE group_id IN
+    (SELECT id FROM social.input_groups WHERE batch_id=$1)`,[start.batchId]);
+  assert.equal(count.rows[0]!.n,'3');
 });
 
 test('ST04/ST05/ST07/ST14: free text ignored; explicit correction only',async()=>{
@@ -87,4 +91,20 @@ test('ST15: remove and cancel require explicit confirmation',async()=>{
   const next=await ingestUpdate(pool,cfg,msg(36,{text:'/new'}));
   assert.equal((await ingestUpdate(pool,cfg,msg(37,{text:`/cancel ${next.batchId}`}))).code,'CONFIRM_CANCEL');
   assert.equal((await ingestUpdate(pool,cfg,msg(38,{text:`/cancel ${next.batchId} confirm`}))).code,'CANCELLED');
+});
+
+test('ST06/ST07: conflicting album captions require targeted correction',async()=>{
+  const start=await ingestUpdate(pool,cfg,msg(60,{text:'/new'}));
+  await ingestUpdate(pool,cfg,msg(61,{media_group_id:'conflict-album',caption:'SP: Cá mòi',photo:[{file_id:'conflict-1',file_size:10}]}));
+  const conflicted=await ingestUpdate(pool,cfg,msg(62,{media_group_id:'conflict-album',caption:'SP: Cá hố',photo:[{file_id:'conflict-2',file_size:10}]}));
+  assert.ok(conflicted.errors?.includes('E_CAPTION_CONFLICT'));
+  const wrongChat={update_id:seq++,message:{message_id:63,chat:{id:chat+999,type:'private'},from:{id:user},
+    text:'/tag G001\nSP: Cá hố'}};
+  assert.equal((await ingestUpdate(pool,cfg,wrongChat)).code,'UNAUTHORIZED');
+  assert.equal((await ingestUpdate(pool,cfg,msg(64,{text:'/tag G099\nSP: Cá hố'}))).code,'E_GROUP_NOT_FOUND');
+  assert.equal((await ingestUpdate(pool,cfg,msg(65,{text:'/tag G001\nSP: Cá mòi'}))).code,'CORRECTED');
+  const q=await pool.query<{revision:number;validation_errors:string[]}>(
+    'SELECT revision,validation_errors FROM social.input_groups WHERE batch_id=$1',[start.batchId]);
+  assert.equal(q.rows[0]!.revision,2);
+  assert.deepEqual(q.rows[0]!.validation_errors,[]);
 });

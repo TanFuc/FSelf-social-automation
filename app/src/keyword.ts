@@ -117,6 +117,7 @@ export function parseCaption(input: string, now = new Date()): {fields: Structur
   const stock = values.get('STOCK') ?? null;
   if (stock && !/^(?:còn hàng|hết hàng|\d+(?:[.,]\d+)?\s*(?:kg|g|con|thùng|hộp))$/iu.test(stock)) errors.push('E_FACT_CONFLICT');
   if (stock === 'hết hàng' && tagValues.some(t => t === 'daily_stock' || t === 'new_stock')) errors.push('E_FACT_CONFLICT');
+  if (stock === 'hết hàng' && type === 'sales') errors.push('E_FACT_CONFLICT');
   const showPriceRaw = values.get('SHOW_PRICE');
   if (showPriceRaw && !/^(yes|no)$/iu.test(showPriceRaw)) errors.push('E_FIELD_UNKNOWN');
   if (showPriceRaw?.toLowerCase() === 'yes' && priceVnd === null) errors.push('E_PRICE_UNCONFIRMED');

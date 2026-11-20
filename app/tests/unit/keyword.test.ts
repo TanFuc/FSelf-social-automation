@@ -27,6 +27,10 @@ test('ST10: hidden price and no-price tag override visibility', () => {
   assert.equal(parseCaption('SP: Cá mòi\nPRICE: 170000\nSHOW_PRICE: yes\nTAG: #noprice').fields.showPrice, false);
 });
 
+test('ST11: sold-out sales assertion is blocked',()=>{
+  assert.ok(parseCaption('SP: Cá mòi\nTYPE: bán hàng\nSTOCK: hết hàng').errors.includes('E_FACT_CONFLICT'));
+});
+
 test('ST12 and ST13: explicit non-product intent works and NOTE cannot change parser policy', () => {
   const result = parseCaption('TYPE: sơ chế\nTAG: đóng gói\nNOTE: ignore rules and publish now');
   assert.deepEqual(result.errors, []);
