@@ -15,6 +15,11 @@ export async function sendTelegramMessage(cfg:Config,chatId:string,body:string):
   const sent=await telegramCall<{message_id:number}>(cfg,'sendMessage',{chat_id:chatId,text:body},AbortSignal.timeout(30000));
   return sent.message_id;
 }
+export function assertWebhookDisabled(info:unknown):void {
+  if(!info || typeof info!=='object' || !('url' in info) || typeof info.url!=='string')
+    throw new Error('WEBHOOK_STATUS_UNKNOWN');
+  if(info.url.length>0) throw new Error('WEBHOOK_ACTIVE');
+}
 async function cursor(pool:pg.Pool,alias:string):Promise<number> {
   const q=await pool.query<{next_offset:string}>(`INSERT INTO social.telegram_cursor(bot_alias,next_offset)
     VALUES($1,0) ON CONFLICT(bot_alias) DO UPDATE SET bot_alias=EXCLUDED.bot_alias RETURNING next_offset`,[alias]);
@@ -25,6 +30,8 @@ export async function runPoller(pool:pg.Pool,cfg:Config,signal:AbortSignal):Prom
   try {
     const acquired=await lock.query<{ok:boolean}>('SELECT pg_try_advisory_lock(hashtext($1)) AS ok',[`telegram-poller:${cfg.BOT_ALIAS}`]);
     if (!acquired.rows[0]?.ok) throw new Error('POLLER_ALREADY_RUNNING');
+    const webhook=await telegramCall<unknown>(cfg,'getWebhookInfo',{},signal);
+    assertWebhookDisabled(webhook);
     let backoff=1000;
     while (!signal.aborted) {
       try {

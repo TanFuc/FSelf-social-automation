@@ -39,3 +39,18 @@ test('T19: daily attempted upload does not reset after reservation state changes
   assert.deepEqual(await reserveR2(pool,{periodId:id,operationId:`${id}-second`,bytes:500000000n,aOps:1n,bOps:0n,enabled:true}),
     {ok:false,code:'QUOTA_EXCEEDED'});
 });
+test('T20/T21: external read spike and uncertain upload stay fail-closed',async()=>{
+  const id=await period(4850000000n);
+  await pool.query('UPDATE social.quota_periods SET external_read_buffer=3000000 WHERE id=$1',[id]);
+  assert.deepEqual(await reserveR2(pool,{periodId:id,operationId:`${id}-read`,bytes:0n,aOps:0n,bOps:1n,enabled:true}),
+    {ok:false,code:'QUOTA_EXCEEDED'});
+  await pool.query('UPDATE social.quota_periods SET external_read_buffer=100 WHERE id=$1',[id]);
+  const first=await reserveR2(pool,{periodId:id,operationId:`${id}-put`,bytes:100000000n,aOps:1n,bOps:100n,enabled:true});
+  assert.equal(first.ok,true);
+  if(first.ok) await pool.query(`UPDATE social.quota_reservations SET state='UNKNOWN' WHERE id=$1`,[first.reservationId]);
+  assert.deepEqual(await reserveR2(pool,{periodId:id,operationId:`${id}-other`,bytes:100000000n,aOps:1n,bOps:100n,enabled:true}),
+    {ok:false,code:'QUOTA_EXCEEDED'});
+  await pool.query("UPDATE social.quota_periods SET state='MISMATCH' WHERE id=$1",[id]);
+  assert.deepEqual(await reserveR2(pool,{periodId:id,operationId:`${id}-new`,bytes:1n,aOps:1n,bOps:0n,enabled:true}),
+    {ok:false,code:'QUOTA_UNKNOWN'});
+});
