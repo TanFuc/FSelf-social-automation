@@ -13,7 +13,7 @@ export interface QuotaRequest {
   enabled:boolean;
   now?:Date;
 }
-export type QuotaResult={ok:true;reservationId:string}|{ok:false;code:'R2_DISABLED'|'QUOTA_UNKNOWN'|'QUOTA_EXCEEDED'};
+export type QuotaResult={ok:true;reservationId:string}|{ok:false;code:'R2_DISABLED'|'QUOTA_UNKNOWN'|'QUOTA_EXCEEDED'|'RESERVATION_CONFLICT'};
 
 /** Synthetic/testable reservation core. Live activation requires owner risk approval and provider reconciliation. */
 export async function reserveR2(pool:pg.Pool,request:QuotaRequest):Promise<QuotaResult> {
@@ -33,8 +33,17 @@ export async function reserveR2(pool:pg.Pool,request:QuotaRequest):Promise<Quota
       new Date(period.observed_at).getTime()>now.getTime()+60000) {
       await c.query('ROLLBACK');return {ok:false,code:'QUOTA_UNKNOWN'};
     }
-    const existing=await c.query<{id:string}>('SELECT id FROM social.quota_reservations WHERE operation_id=$1',[request.operationId]);
-    if(existing.rows[0]) {await c.query('COMMIT');return {ok:true,reservationId:existing.rows[0].id};}
+    const existing=await c.query<{id:string;period_id:string;bytes:string;a_ops:string;b_ops:string;state:string}>(
+      'SELECT id,period_id,bytes,a_ops,b_ops,state FROM social.quota_reservations WHERE operation_id=$1 FOR UPDATE',[request.operationId]);
+    if(existing.rows[0]) {
+      const prior=existing.rows[0];
+      if(prior.period_id!==request.periodId || BigInt(prior.bytes)!==request.bytes ||
+        BigInt(prior.a_ops)!==request.aOps || BigInt(prior.b_ops)!==request.bOps) {
+        await c.query('ROLLBACK');return {ok:false,code:'RESERVATION_CONFLICT'};
+      }
+      if(prior.state!=='RESERVED') {await c.query('ROLLBACK');return {ok:false,code:'QUOTA_UNKNOWN'};}
+      await c.query('COMMIT');return {ok:true,reservationId:prior.id};
+    }
     const sums=await c.query<{bytes:string;a_ops:string;b_ops:string}>(`SELECT
       COALESCE(SUM(bytes),0)::text AS bytes,COALESCE(SUM(a_ops),0)::text AS a_ops,
       COALESCE(SUM(b_ops),0)::text AS b_ops FROM social.quota_reservations

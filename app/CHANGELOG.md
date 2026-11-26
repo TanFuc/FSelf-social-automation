@@ -7,6 +7,7 @@
 - Added a reproducible Linux integration run with isolated PostgreSQL schema dump/restore; seven migrations, 12 unit cases and 12 Linux integration cases passed.
 - Live providers and publishing remain disabled.
 - Dry-run publishing now waits for each job's `run_at` timestamp; T35 tests a future job.
+- R2 reservation idempotency rejects changed bytes, operations or period and blocks reuse after an uncertain outcome.
 
 ## 0.1.1 — 20/11/2026
 

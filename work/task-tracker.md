@@ -12,14 +12,14 @@
 | W05 | AI schema and brand prompts | IN_PROGRESS | W04; FR04 | Four distinct template drafts in mock E2E; standalone AI output allowlist validator PASS; Gemini integration pending |
 | W06 | Approval and revisions | IN_PROGRESS | W05; FR05 | Exact approval and durable outbox tested; edit/regenerate/callback/real send pending |
 | W07 | Scheduler reliability | IN_PROGRESS | W06; FR06 | Unique dry-run jobs and due-time gate in mock E2E PASS; live leases, slots and crash recovery pending |
-| W08 | R2 guard and cleanup | IN_PROGRESS | W02; FR07/08 | R2 hard disabled; synthetic transactional reservation and uncertainty tests PASS; provider reconciliation/staging/cleanup pending |
+| W08 | R2 guard and cleanup | IN_PROGRESS | W02; FR07/08 | R2 hard disabled; synthetic transactional reservation, uncertainty and idempotency tests PASS; provider reconciliation/staging/cleanup pending |
 | W09 | Facebook Page adapter | TODO | W07/W08; FR09 | No official API implementation or test |
 | W10 | Instagram adapter | TODO | W07/W08; FR10 | No official API implementation or test |
 | W11 | Threads adapter | TODO | W07/W08; FR11 | No official API implementation or test |
 | W12 | Facebook personal manual pack | TODO | W05/W06; FR12 | Draft exists; media package/manual confirmation pending |
 | W13 | Twelve n8n workflows | IN_PROGRESS | W01–W12; G1 | 12 inactive JSON import PASS on isolated n8n 2.43.5; R2/analytics/error endpoints absent |
 | W14 | Security, monitoring, backup | IN_PROGRESS | W02/W08; G2 | Safe config, sanitized n8n error event and isolated schema restore PASS; media/secret recovery and security drill pending |
-| W15 | Mock E2E/test report | IN_PROGRESS | W03–W08; T35 | 12 unit, 12 Linux integration, T35 photo/4 dry-run jobs and synthetic video PASS; full matrix pending |
+| W15 | Mock E2E/test report | IN_PROGRESS | W03–W08; T35 | 12 unit, 13 Linux integration, T35 photo/4 dry-run jobs and synthetic video PASS; full matrix pending |
 | W16 | Approved live checks | BLOCKED | G3; owner account/approval plus implementation | No live calls or posts; do not start until all preceding gates pass |
 | W17 | Handover | IN_PROGRESS | G4 | README, reports, workflow JSON and import command delivered; final acceptance pending |
 

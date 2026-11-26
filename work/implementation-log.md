@@ -49,3 +49,10 @@
 - Changed: `app/src/content.ts` now requires `run_at<=now()` when claiming a queued job; the T35 integration case holds one job in the future and later releases it.
 - Actual checks: `corepack pnpm check` PASS (12 unit); Windows disposable PostgreSQL script PASS (migrations 001–007, 11 integration, one Linux-only video SKIP). The future job remained queued until its due time was moved to the past. No external provider was invoked.
 - Remaining: this verifies only the mock worker's due-time gate. Slot selection, live leases and crash recovery remain open.
+
+## 26/11/2026 — R2 reservation idempotency boundary
+
+- Goal: prevent an existing operation ID from authorizing changed quota terms or a retry after an uncertain upload.
+- Changed: `app/src/quota.ts` compares period, bytes and operation counts for existing reservations and returns a conflict on mismatch; only an unchanged `RESERVED` row is idempotently accepted. Added integration cases for changed size, changed period and `UNKNOWN` state.
+- Actual checks: `corepack pnpm check` PASS (12 unit); Windows disposable PostgreSQL PASS (migrations 001–007, 12 integration, one video SKIP); WSL Linux script PASS (13 integration including synthetic MP4) and isolated schema restore PASS (five table counts match). No R2 API call or actual upload occurred.
+- Remaining: the quota module remains synthetic and R2 disabled; account telemetry, provider reconciliation and cleanup are not implemented.

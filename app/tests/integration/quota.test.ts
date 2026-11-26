@@ -48,9 +48,22 @@ test('T20/T21: external read spike and uncertain upload stay fail-closed',async(
   const first=await reserveR2(pool,{periodId:id,operationId:`${id}-put`,bytes:100000000n,aOps:1n,bOps:100n,enabled:true});
   assert.equal(first.ok,true);
   if(first.ok) await pool.query(`UPDATE social.quota_reservations SET state='UNKNOWN' WHERE id=$1`,[first.reservationId]);
+  assert.deepEqual(await reserveR2(pool,{periodId:id,operationId:`${id}-put`,bytes:100000000n,aOps:1n,bOps:100n,enabled:true}),
+    {ok:false,code:'QUOTA_UNKNOWN'});
   assert.deepEqual(await reserveR2(pool,{periodId:id,operationId:`${id}-other`,bytes:100000000n,aOps:1n,bOps:100n,enabled:true}),
     {ok:false,code:'QUOTA_EXCEEDED'});
   await pool.query("UPDATE social.quota_periods SET state='MISMATCH' WHERE id=$1",[id]);
   assert.deepEqual(await reserveR2(pool,{periodId:id,operationId:`${id}-new`,bytes:1n,aOps:1n,bOps:0n,enabled:true}),
     {ok:false,code:'QUOTA_UNKNOWN'});
+});
+test('T19: an operation ID cannot be reused with different size or account period',async()=>{
+  const id=await period(0n);
+  const other=await period(0n);
+  const operationId=crypto.randomUUID();
+  const request={periodId:id,operationId,bytes:100n,aOps:1n,bOps:2n,enabled:true};
+  const first=await reserveR2(pool,request);
+  assert.equal(first.ok,true);
+  assert.deepEqual(await reserveR2(pool,{...request,bytes:101n}),{ok:false,code:'RESERVATION_CONFLICT'});
+  assert.deepEqual(await reserveR2(pool,{...request,periodId:other}),{ok:false,code:'RESERVATION_CONFLICT'});
+  assert.deepEqual(await reserveR2(pool,request),first);
 });
