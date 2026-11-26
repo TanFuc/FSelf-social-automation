@@ -11,3 +11,34 @@
 - Result PASS/FAIL/NOT RUN/BLOCKED and redacted evidence:
 - Deviations / blockers / risk:
 - Next action / owner decisions needed:
+
+## 19/11/2026 — discovery and mock foundation
+
+- Goal: inspect all source files and local environment; establish safe code base without touching existing n8n/PostgreSQL.
+- Environment: Windows Node 24.21.0; WSL Docker Engine 29.8.1, Compose 5.5.1; existing n8n 2.43.5 and PostgreSQL 16 observed. No live credential values read.
+- Changed: initialized Git and committed original 66-file specification as `e57de8a`; created `app/` modular TypeScript service, migrations, Docker Compose, tests and inactive workflows (later committed as `71e10c6`).
+- Actual checks: parser unit tests PASS; isolated PostgreSQL migration/integration tests PASS; Docker image build PASS; isolated n8n import reported 12 workflows imported. Initial `pnpm install` with `tsx` hit ignored esbuild build scripts; replaced tsx with compiled Node tests, then install/check passed.
+- Blockers: no real bot/Meta/Gemini/R2 credentials or authorization; existing n8n preserved. Next: complete mock E2E, audits and full test run.
+
+## 20/11/2026 — mock E2E, guard tests and handover evidence
+
+- Goal: complete a reviewable dry-run slice and record precise remaining gaps.
+- Changed: five migrations; strict Telegram batch/group commands; streamed media, Sharp/FFmpeg pipeline; template drafts, exact approval and dry-run jobs; synthetic R2 quota reservations; 12 inactive n8n JSON; ESLint/TypeScript/test scripts; app README and reports. Code commit `71e10c6`.
+- Commands actually run: `corepack pnpm check` (PASS: lint, typecheck, 8 unit); `powershell -ExecutionPolicy Bypass -File scripts/test-integration.ps1` (PASS: migrations 001–005, 8 integration, disposable PostgreSQL); `docker build -q -t social-automation-service:local .` (PASS); `docker compose config --quiet` with synthetic env (PASS); isolated `n8n import:workflow --separate --input=/input` (PASS 12/12, n8n 2.43.5). No real provider API calls or posts.
+- Observed failures fixed: integration test initially claimed synthetic assets from another test file; intake test cleanup now isolates its records, and rerun passed. No unresolved test failure in the reported commands.
+- Blockers: several workflow endpoints, live adapters, provider verification, video/backup/security drills and account-specific billing checks remain. Next: finish notification/outbox and video tests; implement provider and recovery gates before any live activation.
+
+## 20/11/2026 — approval outbox and Linux video test
+
+- Goal: make WF07's mock stage durable and exercise the FFmpeg path inside the built Linux image.
+- Changed: migration 006 `telegram_outbox`, approval tick and uncertain-send state; T35 checks outbox behavior, and T09 uses a generated five-second blue MP4. Code commit `2e844aa`.
+- Actual checks: `corepack pnpm check` PASS (lint, typecheck, 8 unit); isolated Windows PostgreSQL script PASS (migrations 001–006, 8 integration); `docker build -q` PASS (image `sha256:bf29b24b...`); isolated Docker network plus PostgreSQL and app image PASS (migrations 001–006, 9 integration, including H.264 720×1280). Test containers and network were stopped/removed after the run. No existing service was changed.
+- Risk/blockers: real Telegram send and callbacks, broader media formats, live provider adapters and recovery remain untested. Next: complete remaining endpoint/provider gates and backup/restore before live use.
+
+## 26/11/2026 — strict boundary, audit event and isolated restore
+
+- Goal: validate the newer migration and strict input/cost boundaries, then test a PostgreSQL schema restore without touching the existing stack.
+- Changed: migration 007 and sanitized n8n error event endpoint; standalone AI output validator; webhook preflight; additional quota uncertainty tests; reproducible Linux integration/restore script; updated reports and tracker. Code commit `afe53dc`; documentation is a separate diff.
+- Actual checks: `corepack pnpm check` PASS (lint, typecheck, 12 unit); Windows `scripts/test-integration.ps1` PASS (migrations 001–007, 11 integration, 1 video SKIP); WSL `bash scripts/test-linux.sh` PASS (migrations 001–007, 12 integration including H.264 MP4). The Linux script dumped the disposable `social` schema and restored it into a separate disposable database; five selected table row counts matched. Test container/network were removed by the script. No existing n8n or PostgreSQL service was modified.
+- Limits: the isolated drill checked schema data only, not media volume, secret store or full disaster recovery. Real Telegram/Gemini/R2/Meta/Threads calls and posts remain NOT RUN. No n8n workflow was activated.
+- Next: complete remaining mock endpoints, callback UX, job recovery, provider adapters and account-specific cost/permission gates before any live activation.

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.2 — 26/11/2026
+
+- Added strict AI output allowlist validation and Telegram webhook preflight.
+- Added sanitized, deduplicated n8n error events and additional synthetic R2 uncertainty tests.
+- Added a reproducible Linux integration run with isolated PostgreSQL schema dump/restore; seven migrations, 12 unit cases and 12 Linux integration cases passed.
+- Live providers and publishing remain disabled.
+
+## 0.1.1 — 20/11/2026
+
+- Added durable approval outbox; uncertain Telegram send remains `UNKNOWN` without blind resend.
+- Tested a synthetic no-audio MP4 through FFmpeg normalization inside the Linux app image, plus six database migrations and nine integration cases.
+
 ## 0.1.0 — 20/11/2026
 
 - Added pinned TypeScript/Node workspace, isolated Compose project, versioned PostgreSQL migrations and health endpoints.

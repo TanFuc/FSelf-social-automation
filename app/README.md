@@ -13,6 +13,8 @@ corepack pnpm check
 powershell -ExecutionPolicy Bypass -File scripts/test-integration.ps1
 ```
 
+For the FFmpeg/video case, compile with `corepack pnpm build` on Windows, then run `bash scripts/test-linux.sh` from `app/` in WSL. It builds the app image, runs Linux integration cases, and drills schema dump/restore in a second disposable database. It starts only disposable test containers/network; it does not attach to the existing n8n or PostgreSQL.
+
 The integration script starts and stops **only its own disposable PostgreSQL container** on loopback port 55432. It never touches the existing `postgres` or `n8n` containers. If that port is occupied, it fails without modifying the occupant.
 
 ## Isolated mock service

@@ -33,6 +33,10 @@
 - [ ] Owner understands machine must remain running, quotas can change, hard spending cap not guaranteed.
 - [ ] Semi-auto default; full auto only after explicit owner signoff and demonstrated stable runs. No forced live activation to meet deadline.
 
+## Current implementation review — 26/11/2026
+
+G0–G2 and G4 remain **PARTIAL**; G3 remains **BLOCKED**. The checkboxes above intentionally remain unchecked until each full criterion has evidence. See `app/reports/final-acceptance.md` and `work/task-tracker.md`.
+
 
 ## v1.1 — Strict Telegram input (mandatory)
 Follow `docs/product/keyword-system.md` (relative to repository root) as the normative input contract: `/new` → one product/metadata set per album or single media, structured `KEY: VALUE` caption → validate each group → `/done`. No free-text proximity binding or idle auto-seal. Invalid groups block batch; explicit ID/reply corrections only. This overrides earlier loose caption examples; existing cost/approval/publish gates remain mandatory.
