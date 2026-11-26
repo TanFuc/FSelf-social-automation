@@ -6,7 +6,7 @@
 | Windows DB integration | `powershell -ExecutionPolicy Bypass -File scripts/test-integration.ps1`, disposable PostgreSQL 16 | PASS: migrations 001–007, 11 cases; video SKIP because FFmpeg is in the Linux image |
 | Linux media/integration | `bash scripts/test-linux.sh`, disposable PostgreSQL 16 and app image | PASS: migrations 001–007, 12 cases, including synthetic 5-second MP4 → H.264 720×1280 |
 | Isolated schema restore | Same Linux script, `pg_dump -Fc` and `pg_restore -e` to a second disposable database | PASS: five selected table row counts match; media volume, secrets and full recovery NOT RUN |
-| Mock E2E | Integration case T35, synthetic JPEG and four mock accounts | PASS: stream → normalize → rights → seal → 4 drafts → approve → 4 `DRY_RUN_COMPLETE` jobs |
+| Mock E2E | Integration case T35, synthetic JPEG and four mock accounts | PASS: stream → normalize → rights → seal → 4 drafts → approve → 4 `DRY_RUN_COMPLETE` jobs; a future `run_at` job remained queued until due |
 | Quota concurrency | Integration T17–T21 on disposable PostgreSQL | PASS: disabled/stale/unknown blocked; concurrent reservations capped; daily attempted upload persists; external read and uncertain upload fail closed |
 | Compose syntax | `docker compose config --quiet` with synthetic local env | PASS |
 | Docker image | `docker build -q -t social-automation-service:local .` in WSL | PASS, rebuilt by latest Linux script |

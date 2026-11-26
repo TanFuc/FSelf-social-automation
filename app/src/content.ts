@@ -115,7 +115,7 @@ export async function tickPublishing(pool:pg.Pool,cfg:Config,maxItems=2){
     const q=await pool.query<{id:string}>(`UPDATE social.jobs SET state='DRY_RUN_COMPLETE',updated_at=now()
     WHERE id IN (SELECT j.id FROM social.jobs j JOIN social.drafts d ON d.id=j.draft_id
       JOIN social.approvals ap ON ap.draft_id=d.id JOIN social.social_accounts a ON a.id=j.account_id
-      WHERE j.state='QUEUED' AND a.enabled=true AND a.mode='mock'
+      WHERE j.state='QUEUED' AND j.run_at<=now() AND a.enabled=true AND a.mode='mock'
       AND d.state='APPROVED' AND ap.approved_hash=d.content_hash
       AND (d.valid_until IS NULL OR d.valid_until>now())
       AND NOT EXISTS (SELECT 1 FROM social.assets x WHERE x.id=ANY(d.ordered_asset_ids)

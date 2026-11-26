@@ -6,6 +6,7 @@
 - Added sanitized, deduplicated n8n error events and additional synthetic R2 uncertainty tests.
 - Added a reproducible Linux integration run with isolated PostgreSQL schema dump/restore; seven migrations, 12 unit cases and 12 Linux integration cases passed.
 - Live providers and publishing remain disabled.
+- Dry-run publishing now waits for each job's `run_at` timestamp; T35 tests a future job.
 
 ## 0.1.1 — 20/11/2026
 

@@ -42,3 +42,10 @@
 - Actual checks: `corepack pnpm check` PASS (lint, typecheck, 12 unit); Windows `scripts/test-integration.ps1` PASS (migrations 001–007, 11 integration, 1 video SKIP); WSL `bash scripts/test-linux.sh` PASS (migrations 001–007, 12 integration including H.264 MP4). The Linux script dumped the disposable `social` schema and restored it into a separate disposable database; five selected table row counts matched. Test container/network were removed by the script. No existing n8n or PostgreSQL service was modified.
 - Limits: the isolated drill checked schema data only, not media volume, secret store or full disaster recovery. Real Telegram/Gemini/R2/Meta/Threads calls and posts remain NOT RUN. No n8n workflow was activated.
 - Next: complete remaining mock endpoints, callback UX, job recovery, provider adapters and account-specific cost/permission gates before any live activation.
+
+## 26/11/2026 — scheduled dry-run due-time gate
+
+- Goal: ensure the dry-run worker does not complete a job before its `run_at` timestamp.
+- Changed: `app/src/content.ts` now requires `run_at<=now()` when claiming a queued job; the T35 integration case holds one job in the future and later releases it.
+- Actual checks: `corepack pnpm check` PASS (12 unit); Windows disposable PostgreSQL script PASS (migrations 001–007, 11 integration, one Linux-only video SKIP). The future job remained queued until its due time was moved to the past. No external provider was invoked.
+- Remaining: this verifies only the mock worker's due-time gate. Slot selection, live leases and crash recovery remain open.

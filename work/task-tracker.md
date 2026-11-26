@@ -11,7 +11,7 @@
 | W04 | Media + keyword | IN_PROGRESS | W03; FR02/03 | Strict parser, JPEG, synthetic MP4 and invalid binary tests PASS; large-file/retention pending |
 | W05 | AI schema and brand prompts | IN_PROGRESS | W04; FR04 | Four distinct template drafts in mock E2E; standalone AI output allowlist validator PASS; Gemini integration pending |
 | W06 | Approval and revisions | IN_PROGRESS | W05; FR05 | Exact approval and durable outbox tested; edit/regenerate/callback/real send pending |
-| W07 | Scheduler reliability | IN_PROGRESS | W06; FR06 | Unique dry-run jobs in mock E2E; live leases, slots, crash recovery pending |
+| W07 | Scheduler reliability | IN_PROGRESS | W06; FR06 | Unique dry-run jobs and due-time gate in mock E2E PASS; live leases, slots and crash recovery pending |
 | W08 | R2 guard and cleanup | IN_PROGRESS | W02; FR07/08 | R2 hard disabled; synthetic transactional reservation and uncertainty tests PASS; provider reconciliation/staging/cleanup pending |
 | W09 | Facebook Page adapter | TODO | W07/W08; FR09 | No official API implementation or test |
 | W10 | Instagram adapter | TODO | W07/W08; FR10 | No official API implementation or test |

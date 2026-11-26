@@ -7,7 +7,7 @@
 | FR03 deterministic keyword | `app/src/keyword.ts` | Five parser cases in unit suite | PARTIAL |
 | FR04 content variants | `app/src/content.ts`, `content-schema.ts` | T35 four template variants; T11/T12 AI output boundary | PARTIAL; validator is not wired to Gemini |
 | FR05 approval | `app/src/content.ts`, `approval.ts`, `intake.ts`, migrations 004/006 | T35 exact approval and outbox ambiguity | PARTIAL; no callbacks/revisions UI |
-| FR06 scheduler | `app/src/content.ts`, migration 004 | T35 four unique dry-run jobs | PARTIAL; no live lease/slots |
+| FR06 scheduler | `app/src/content.ts`, migration 004 | T35 four unique dry-run jobs and future `run_at` held | PARTIAL; no live lease/slots |
 | FR07/08 R2 | `app/src/quota.ts`, migration 003 | T17–T21 synthetic reservations | PARTIAL; R2 disabled |
 | FR09–11 social APIs | None | NOT RUN | TODO |
 | FR12 personal manual | Template draft only | NOT RUN | TODO |

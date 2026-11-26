@@ -70,9 +70,13 @@ test('T35: streamed image through approval and four dry-run jobs',async()=>{
   for(const draft of drafts.rows)
     assert.equal((await ingestUpdate(pool,cfg,update(20+id,{text:`/approve ${draft.id}`}))).code,'APPROVED');
   assert.equal((await tickScheduler(pool,10)).advanced,4);
+  const future=await pool.query<{id:string}>(`UPDATE social.jobs SET run_at=now()+interval '1 day'
+    WHERE id=(SELECT id FROM social.jobs ORDER BY id LIMIT 1) RETURNING id`);
   assert.equal((await tickPublishing(pool,cfg,2)).advanced,2);
-  assert.equal((await tickPublishing(pool,cfg,2)).advanced,2);
+  assert.equal((await tickPublishing(pool,cfg,2)).advanced,1);
   assert.equal((await tickPublishing(pool,cfg,2)).advanced,0);
+  await pool.query(`UPDATE social.jobs SET run_at=now()-interval '1 second' WHERE id=$1`,[future.rows[0]!.id]);
+  assert.equal((await tickPublishing(pool,cfg,2)).advanced,1);
   const jobs=await pool.query<{state:string}>('SELECT state FROM social.jobs');
   assert.ok(jobs.rows.every(j=>j.state==='DRY_RUN_COMPLETE'));
 });
