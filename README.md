@@ -1,8 +1,28 @@
-# Social Media Automation Hub — Zero-Cost Edition
+# FSelf-social-automation
 
-**Bộ đặc tả triển khai v1.0 | 19/11/2026 | Tiếng Việt | Trạng thái: design baseline, chưa triển khai**
+Social Media Automation Hub hỗ trợ Tiệm Cá Lưới Sài Gòn chuẩn bị nội dung từ ảnh và video. Bản mock hiện chạy cục bộ và kiểm thử được luồng nhập dữ liệu, xử lý media, tạo bản nháp theo kênh, duyệt và xếp lịch dry-run.
 
-Dự án tự động tạo và xuất bản nội dung Tiệm Cá Lưới Sài Gòn. Người vận hành tải ảnh/video từ Zalo bằng tay, gửi Telegram kèm tên cá/keyword. Từ đó hệ thống local tự tải media, phân loại, viết nội dung, duyệt, hẹn giờ, upload và báo kết quả. Không tích hợp Zalo API. Không cần S3 local. R2 chỉ trung chuyển media trước khi publish, không lưu trữ vĩnh viễn.
+## Chạy thử
+
+Tạo một file `.env` ở thư mục gốc từ [mẫu cấu hình](.env.example). Điền mật khẩu PostgreSQL, khóa nội bộ và thông tin thương hiệu. Dùng WSL để chạy Docker Compose từ thư mục gốc.
+
+```bash
+docker compose config --quiet
+docker compose up -d --build postgres social-service
+docker compose exec social-service sh -c 'node dist/scripts/migrate.js && node dist/scripts/seed-brand.js'
+docker compose ps
+```
+
+Để kiểm thử trên Windows với Node.js 24, Corepack, WSL Ubuntu và Docker, chạy từ thư mục gốc.
+
+```powershell
+cd app
+corepack pnpm install --frozen-lockfile
+corepack pnpm check
+powershell -ExecutionPolicy Bypass -File scripts/test-integration.ps1
+```
+
+Các bước kiểm thử video, sao lưu và hướng dẫn vận hành mock có trong [hướng dẫn ứng dụng](app/README.md).
 
 ## Bắt đầu với ChatGPT Work
 1. Giải nén ZIP vào thư mục riêng. Cung cấp toàn bộ thư mục cho Work hoặc đưa các tài liệu vào workspace; nếu giao diện chỉ nhận file, ưu tiên `WORK_MASTER_PROMPT.md`, `AGENTS.md`, `README.md`, sau đó các file trong docs theo thứ tự.
@@ -26,7 +46,6 @@ Dự án tự động tạo và xuất bản nội dung Tiệm Cá Lưới Sài 
 
 ## Đọc tài liệu
 
-- Chạy thử bản mock theo [app/README.md](app/README.md). Docker Compose và mẫu `.env.example` nằm ở thư mục gốc. Tạo một file `.env` tại đó rồi chạy các lệnh Compose từ thư mục gốc.
 - `docs/INDEX.md`: bản đồ đọc và thứ tự ưu tiên.
 - `docs/product/`: PRD, use cases, business rules, scope, keyword và content.
 - `docs/architecture/`: sơ đồ, decisions, topology, data flow/state.
@@ -38,7 +57,7 @@ Dự án tự động tạo và xuất bản nội dung Tiệm Cá Lưới Sài 
 - `work/`: staged implementation, gates, questions, task tracker, handover.
 
 ## Điều chưa hoàn thành
-Đây là bộ tài liệu để Work thực thi, KHÔNG phải source code chạy được hay workflow JSON đã import. Không kèm secret. Chưa xác minh Docker, Meta app, quota thực tế, signed URL với Meta, quyền đăng, các giới hạn video ở phiên bản API được chọn. Xem `docs/integrations/references.md`. Quy tắc cost guard là thiết kế nội bộ, không phải hard cap chính thức của R2. Nếu yêu cầu chi phí tuyệt đối bằng 0 không chấp nhận rủi ro, phải tắt R2 và dùng upload trực tiếp nơi hỗ trợ hoặc đăng thủ công.
+Bản hiện tại dùng chế độ mock và `PUBLISH_MODE=dry_run`, với R2 tắt. Kiểm thử với Telegram, Gemini, R2, Meta và Threads thật vẫn đang chờ. Giữ các workflow n8n ở trạng thái inactive trong lúc hoàn thiện và xác minh tích hợp. Xem [trạng thái nghiệm thu](app/reports/final-acceptance.md).
 
 
 ## v1.1 — Strict Telegram input (mandatory)
