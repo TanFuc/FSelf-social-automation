@@ -15,12 +15,15 @@ services:
       retries: 10
     restart: unless-stopped
   social-service:
-    build: .
+    build: ./app
     image: social-automation-service:local
     environment:
+      APP_ENV: ${APP_ENV:-development}
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
       DATABASE_URL: ${DATABASE_URL:?Set a local social database URL}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set a local internal key}
       BRAND_SLUG: ${BRAND_SLUG:?Set a local brand slug}
+      BRAND_NAME: ${BRAND_NAME:-}
       BOT_ALIAS: ${BOT_ALIAS:-primary}
       TELEGRAM_MODE: ${TELEGRAM_MODE:-mock}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
@@ -33,7 +36,7 @@ services:
       FREE_ONLY: "true"
       ALLOW_PAID_SERVICES: "false"
       R2_ENABLED: "false"
-      AI_MODE: mock
+      AI_MODE: ${AI_MODE:-mock}
       PUBLISH_MODE: dry_run
       MEDIA_ROOT: /data/media
       FILE_MAX_MB: ${FILE_MAX_MB:-200}

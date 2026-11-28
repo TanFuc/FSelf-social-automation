@@ -56,3 +56,10 @@
 - Changed: `app/src/quota.ts` compares period, bytes and operation counts for existing reservations and returns a conflict on mismatch; only an unchanged `RESERVED` row is idempotently accepted. Added integration cases for changed size, changed period and `UNKNOWN` state.
 - Actual checks: `corepack pnpm check` PASS (12 unit); Windows disposable PostgreSQL PASS (migrations 001–007, 12 integration, one video SKIP); WSL Linux script PASS (13 integration including synthetic MP4) and isolated schema restore PASS (five table counts match). No R2 API call or actual upload occurred.
 - Remaining: the quota module remains synthetic and R2 disabled; account telemetry, provider reconciliation and cleanup are not implemented.
+
+## 28/11/2026 — root environment configuration
+
+- Goal: use one local configuration file for the app Compose stack and its backup script.
+- Changed: merged the supported settings into the root `.env.example`, removed the duplicate app template and moved Compose to the root with build context `app/`. The project and volume names are preserved. Added root ignore rules and updated setup and backup instructions.
+- Checks: root Compose validation and a disposable Compose smoke test passed. The container used root brand settings, ignored a conflicting `app/.env`, retained mock and dry-run flags, and returned HTTP 200 from `/readyz` after seed. The backup script generated and validated a schema archive against the disposable database. The documented seed command now runs the migration check first after the smoke test exposed a startup race.
+- Windows integration initially failed because the seal tests used Windows time against PostgreSQL timestamps from WSL. The fixtures now use the database clock. Rerun passed lint, typecheck, 12 unit tests and 12 Windows integration tests, with one FFmpeg case skipped. Existing deployment volumes were outside the disposable test project.

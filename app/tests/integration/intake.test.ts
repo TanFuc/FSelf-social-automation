@@ -4,6 +4,7 @@ import pg from 'pg';
 import { loadConfig } from '../../src/config.js';
 import { ingestUpdate } from '../../src/intake.js';
 import { tickBatches } from '../../src/batches.js';
+import { databaseClock } from './database-clock.js';
 
 const url=process.env.TEST_DATABASE_URL;
 if (!url) throw new Error('TEST_DATABASE_URL is required; use an isolated disposable PostgreSQL database');
@@ -43,11 +44,11 @@ test('ST02/ST03/ST08/ST09: album order, separate groups, duplicate update, seal 
   const r2=await ingestUpdate(pool,cfg,msg(4,{media_group_id:'album-b',caption:'SP: Cá hố\nTAG: #noprice',photo:[{file_id:'photo-4',file_size:13}]}));
   assert.equal(r2.groupId,'G002');
   assert.equal((await ingestUpdate(pool,cfg,msg(5,{text:'/done'}))).code,'CLOSE_REQUESTED');
-  const pending=await tickBatches(pool,10,new Date(Date.now()+6000));
+  const pending=await tickBatches(pool,10,await databaseClock(pool, 6));
   assert.equal(pending.sealed,0);
   await pool.query(`UPDATE social.assets SET state='READY',rights_status='approved' WHERE group_id IN
     (SELECT id FROM social.input_groups WHERE batch_id=$1)`,[start.batchId]);
-  const sealed=await tickBatches(pool,10,new Date(Date.now()+6000));
+  const sealed=await tickBatches(pool,10,await databaseClock(pool, 6));
   assert.equal(sealed.sealed,1);
   const q=await pool.query<{snapshot:{groupId:string;assetIds:string[]}[];state:string}>(
     'SELECT snapshot,state FROM social.batches WHERE id=$1',[start.batchId]);
@@ -70,11 +71,11 @@ test('ST04/ST05/ST07/ST14: free text ignored; explicit correction only',async()=
   assert.equal((await ingestUpdate(pool,cfg,msg(13,{text:'/done'}))).code,'CLOSE_REQUESTED');
   await pool.query(`UPDATE social.assets SET state='READY',rights_status='approved' WHERE group_id IN
     (SELECT id FROM social.input_groups WHERE batch_id=$1)`,[start.batchId]);
-  assert.equal((await tickBatches(pool,10,new Date(Date.now()+6000))).blocked,1);
+  assert.equal((await tickBatches(pool,10,await databaseClock(pool, 6))).blocked,1);
   const corrected=await ingestUpdate(pool,cfg,msg(14,{text:'/tag G001\nSP: Cá mòi\nTAG: #noprice'}));
   assert.equal(corrected.code,'CORRECTED');
   assert.equal((await ingestUpdate(pool,cfg,msg(15,{text:'/done'}))).code,'CLOSE_REQUESTED');
-  assert.equal((await tickBatches(pool,10,new Date(Date.now()+6000))).sealed,1);
+  assert.equal((await tickBatches(pool,10,await databaseClock(pool, 6))).sealed,1);
 });
 
 test('ST15: remove and cancel require explicit confirmation',async()=>{
@@ -87,7 +88,7 @@ test('ST15: remove and cancel require explicit confirmation',async()=>{
   assert.equal((await ingestUpdate(pool,cfg,msg(34,{text:'/remove G002 confirm'}))).code,'REMOVED');
   await pool.query(`UPDATE social.assets SET state='READY',rights_status='approved' WHERE telegram_file_id='keep'`);
   await ingestUpdate(pool,cfg,msg(35,{text:'/done'}));
-  assert.equal((await tickBatches(pool,10,new Date(Date.now()+6000))).sealed,1);
+  assert.equal((await tickBatches(pool,10,await databaseClock(pool, 6))).sealed,1);
   const next=await ingestUpdate(pool,cfg,msg(36,{text:'/new'}));
   assert.equal((await ingestUpdate(pool,cfg,msg(37,{text:`/cancel ${next.batchId}`}))).code,'CONFIRM_CANCEL');
   assert.equal((await ingestUpdate(pool,cfg,msg(38,{text:`/cancel ${next.batchId} confirm`}))).code,'CANCELLED');

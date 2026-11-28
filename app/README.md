@@ -19,19 +19,21 @@ The integration script starts and stops **only its own disposable PostgreSQL con
 
 ## Isolated mock service
 
-Copy `.env.example` to `.env` locally. Set a new password in both `SOCIAL_POSTGRES_PASSWORD` and `DATABASE_URL`, a random `INTERNAL_API_KEY`, and `BRAND_SLUG`. Keep the safety flags as shipped. Then, from WSL in `app/`:
+Run Compose from the repository root in WSL. Copy the root `.env.example` to `.env` and set `SOCIAL_POSTGRES_PASSWORD`, the same password in `DATABASE_URL` (URL-encoded if needed), a random `INTERNAL_API_KEY`, `BRAND_SLUG`, and `BRAND_NAME`. If you have a legacy `app/.env`, transfer its settings locally into the root file and keep the database password that the existing volume uses. The root Compose configuration reads the root file when run from the repository root. Keep `TELEGRAM_MODE=mock` for local testing.
 
 ```bash
 docker compose config --quiet
 docker compose build
 docker compose up -d postgres social-service
-docker compose exec -e BRAND_NAME='Your local brand name' social-service node dist/scripts/seed-brand.js
+docker compose exec social-service sh -c 'node dist/scripts/migrate.js && node dist/scripts/seed-brand.js'
 docker compose ps
 ```
 
 `social-service` has no published host port. `readyz` stays unhealthy until the brand is seeded. Volumes are separate under Compose project `social-automation`; stopping services with `docker compose stop` preserves them. Do not use `down -v`. The existing n8n is not connected to this network or modified.
 
-Before applying new migrations to a persistent app database, make an app-schema backup in an existing private directory with `bash scripts/backup-db.sh /path/to/private/backups` from WSL. The script refuses an absent directory and existing target file. Media files and secrets require separate owner-controlled backup; restore has not yet been drilled, so do not use this as the only recovery plan.
+The seed command checks migrations again so it can run while the service starts. The root template lists settings wired to the current Compose stack. Planned settings are tracked in [the configuration spec](../docs/technical/configuration.md).
+
+Before applying new migrations to a persistent app database, run `bash app/scripts/backup-db.sh /path/to/private/backups` from the repository root in WSL. The script uses the root Compose configuration and `.env`. The isolated restore drill covered the database schema and data. Back up media, configuration, and secrets separately.
 
 ## Strict Telegram input
 

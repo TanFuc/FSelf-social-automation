@@ -11,6 +11,7 @@ import {loadConfig} from '../../src/config.js';
 import {ingestUpdate} from '../../src/intake.js';
 import {tickIntake,tickMedia,type MediaSource} from '../../src/media.js';
 import {tickBatches} from '../../src/batches.js';
+import { databaseClock } from './database-clock.js';
 import {tickStrategy,tickDrafts,tickScheduler,tickPublishing} from '../../src/content.js';
 import {tickApproval} from '../../src/approval.js';
 
@@ -42,10 +43,10 @@ test('T35: streamed image through approval and four dry-run jobs',async()=>{
   const output=await readFile(join(root,a.rows[0]!.local_relpath));
   assert.equal((await sharp(output).metadata()).format,'jpeg');
   await ingestUpdate(pool,cfg,update(3,{text:'/done'}));
-  assert.equal((await tickBatches(pool,10,new Date(Date.now()+6000))).blocked,1);
+  assert.equal((await tickBatches(pool,10,await databaseClock(pool, 6))).blocked,1);
   assert.equal((await ingestUpdate(pool,cfg,update(4,{text:`/rights ${batch.batchId} confirm`}))).code,'RIGHTS_CONFIRMED');
   await ingestUpdate(pool,cfg,update(5,{text:'/done'}));
-  assert.equal((await tickBatches(pool,10,new Date(Date.now()+6000))).sealed,1);
+  assert.equal((await tickBatches(pool,10,await databaseClock(pool, 6))).sealed,1);
   const brand=await pool.query<{id:string}>('SELECT id FROM social.brands WHERE slug=$1',[slug]);
   for(const platform of ['threads','facebook_page','instagram','facebook_personal'])
     await pool.query(`INSERT INTO social.social_accounts(brand_id,platform,external_id,enabled)
@@ -69,7 +70,7 @@ test('T35: streamed image through approval and four dry-run jobs',async()=>{
   assert.equal(sends,1);
   for(const draft of drafts.rows)
     assert.equal((await ingestUpdate(pool,cfg,update(20+id,{text:`/approve ${draft.id}`}))).code,'APPROVED');
-  assert.equal((await tickScheduler(pool,10)).advanced,4);
+  assert.equal((await tickScheduler(pool,10,await databaseClock(pool))).advanced,4);
   const future=await pool.query<{id:string}>(`UPDATE social.jobs SET run_at=now()+interval '1 day'
     WHERE id=(SELECT id FROM social.jobs ORDER BY id LIMIT 1) RETURNING id`);
   assert.equal((await tickPublishing(pool,cfg,2)).advanced,2);
@@ -104,7 +105,7 @@ test('T09: synthetic MP4 is normalized to a vertical H.264 profile',
   assert.equal(stream.height,1280);
   await ingestUpdate(pool,cfg,update(52,{text:`/rights ${batch.batchId} confirm`}));
   await ingestUpdate(pool,cfg,update(53,{text:'/done'}));
-  assert.equal((await tickBatches(pool,10,new Date(Date.now()+6000))).sealed,1);
+  assert.equal((await tickBatches(pool,10,await databaseClock(pool, 6))).sealed,1);
 });
 
 test('unsupported binary is rejected and never marked ready',async()=>{

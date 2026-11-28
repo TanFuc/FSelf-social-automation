@@ -25,6 +25,8 @@ Dự án tự động tạo và xuất bản nội dung Tiệm Cá Lưới Sài 
 | Security | Whitelist chat/user, secrets local, không public bucket, URL signed GET ngắn hạn |
 
 ## Đọc tài liệu
+
+- Chạy thử bản mock theo [app/README.md](app/README.md). Docker Compose và mẫu `.env.example` nằm ở thư mục gốc. Tạo một file `.env` tại đó rồi chạy các lệnh Compose từ thư mục gốc.
 - `docs/INDEX.md`: bản đồ đọc và thứ tự ưu tiên.
 - `docs/product/`: PRD, use cases, business rules, scope, keyword và content.
 - `docs/architecture/`: sơ đồ, decisions, topology, data flow/state.
