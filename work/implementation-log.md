@@ -63,3 +63,15 @@
 - Changed: merged the supported settings into the root `.env.example`, removed the duplicate app template and moved Compose to the root with build context `app/`. The project and volume names are preserved. Added root ignore rules and updated setup and backup instructions.
 - Checks: root Compose validation and a disposable Compose smoke test passed. The container used root brand settings, ignored a conflicting `app/.env`, retained mock and dry-run flags, and returned HTTP 200 from `/readyz` after seed. The backup script generated and validated a schema archive against the disposable database. The documented seed command now runs the migration check first after the smoke test exposed a startup race.
 - Windows integration initially failed because the seal tests used Windows time against PostgreSQL timestamps from WSL. The fixtures now use the database clock. Rerun passed lint, typecheck, 12 unit tests and 12 Windows integration tests, with one FFmpeg case skipped. Existing deployment volumes were outside the disposable test project.
+
+## 03/12/2026 — R2 upload audit
+
+- Traced the root template, Compose, config validation, media store, publisher, quota ledger and n8n exports. Media stays on the local volume and publishing ends in dry-run. The quota ledger is exercised with synthetic data. WF03 reconciliation and WF10 cleanup have no service handlers, and the code has no R2 upload or signing adapter.
+- Clarified the current and planned settings in `.env.example`, `app/README.md`, and `docs/technical/configuration.md`. A live upload still requires the adapter, account-wide usage reconciliation, staging and cleanup, and the account and owner checks in the spec.
+- Checks: `git diff --check` and `corepack pnpm check` passed, including 12 unit tests. R2 was reviewed from source without calling the provider.
+
+## 03/12/2026 — R2 JPEG transport for production preparation
+
+- Added a streaming Standard-class PUT adapter and local signed GET generation in `app/src/r2.ts`, using pinned AWS SDK packages. The PUT uses an explicit checksum, deterministic staging key and conditional create, and returns UNKNOWN on failure without an SDK retry.
+- `corepack pnpm check` passed lint, typecheck and 15 unit tests. `bash scripts/test-linux.sh` passed the Docker build, seven migrations, 13 isolated integration tests and PostgreSQL restore drill. R2 tests used a fake HTTP handler.
+- The adapter has no runtime caller. Before production, complete durable staging, account usage and request reconciliation, cleanup, secret mounts and the approved account-specific smoke test. No Cloudflare change or live deployment was made.

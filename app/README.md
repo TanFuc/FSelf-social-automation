@@ -33,6 +33,8 @@ docker compose ps
 
 The seed command checks migrations again so it can run while the service starts. The root template lists settings wired to the current Compose stack. Planned settings are tracked in [the configuration spec](../docs/technical/configuration.md).
 
+Media stays in the local `social_media` volume at `/data/media`. The JPEG R2 adapter supports streaming PUT and signed GET in isolated tests. It still needs a staging worker with account usage reconciliation, durable upload state and cleanup before activation. The quota module is exercised with synthetic data. WF03 and WF10 are inactive exports with unimplemented service endpoints.
+
 Before applying new migrations to a persistent app database, run `bash app/scripts/backup-db.sh /path/to/private/backups` from the repository root in WSL. The script uses the root Compose configuration and `.env`. The isolated restore drill covered the database schema and data. Back up media, configuration, and secrets separately.
 
 ## Strict Telegram input

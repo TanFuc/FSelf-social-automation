@@ -2,6 +2,8 @@
 
 All env below are APPLICATION config except documented n8n/PG settings. Bootstrap defaults dry-run, no paid operation. Pin exact versions after preflight. Validate env at startup, reject invalid booleans/numbers/unsupported features. `LIVE` and R2 activation separate approvals. No real keys in repository.
 
+This table describes the target configuration. For the current mock stack, use the [root template](../../.env.example). R2 credentials and limits below are planned settings. Compose fixes `R2_ENABLED=false`, and the app accepts only that value.
+
 | Variable | Default | Notes |
 |---|---|---|
 | APP_ENV | development | dev/test/production |
@@ -26,8 +28,8 @@ All env below are APPLICATION config except documented n8n/PG settings. Bootstra
 | META_API_VERSION | empty | verified pin |
 | THREADS_API_VERSION | empty | verified pin |
 | R2_ENABLED | false | owner accepts residual risk + preflight |
-| R2_ACCOUNT_ID / BUCKET | empty | dedicated account/bucket preferred |
-| R2_ACCESS_KEY_ID / SECRET_ACCESS_KEY | empty | scoped secret |
+| R2_ACCOUNT_ID / R2_BUCKET | empty | dedicated account/bucket preferred |
+| R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY | empty | scoped credentials supplied through a secret mount |
 | R2_STORAGE_CLASS | STANDARD | no IA |
 | R2_STORAGE_MAX_BYTES | 5000000000 | total account cap in app |
 | R2_DAILY_UPLOAD_MAX_BYTES | 1000000000 | including retries/partials |
