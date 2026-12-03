@@ -35,7 +35,11 @@ services:
       TELEGRAM_IDLE_AUTO_SEAL: "false"
       FREE_ONLY: "true"
       ALLOW_PAID_SERVICES: "false"
-      R2_ENABLED: "false"
+      R2_ENABLED: ${R2_ENABLED:-false}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_ACCESS_KEY_ID_FILE: ${R2_ACCESS_KEY_ID_FILE:-}
+      R2_SECRET_ACCESS_KEY_FILE: ${R2_SECRET_ACCESS_KEY_FILE:-}
       AI_MODE: ${AI_MODE:-mock}
       PUBLISH_MODE: dry_run
       MEDIA_ROOT: /data/media

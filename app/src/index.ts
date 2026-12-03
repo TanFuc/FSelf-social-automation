@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 import pg from 'pg';
 import {ZodError} from 'zod';
-import { loadConfig } from './config.js';
+import { loadConfig, r2Status } from './config.js';
 import { tickBatches } from './batches.js';
 import { runPoller } from './telegram.js';
 import { tickIntake,tickMedia } from './media.js';
@@ -82,7 +82,15 @@ const server = createServer(async (req,res) => {
   }
   return send(404,{ok:false,error:{code:'NOT_FOUND'},correlation_id:correlationId});
 });
-server.listen(cfg.PORT,'0.0.0.0',() => process.stdout.write(JSON.stringify({ts:new Date().toISOString(),level:'info',event:'listening',port:cfg.PORT})+'\n'));
+server.listen(cfg.PORT, '0.0.0.0', () => {
+  process.stdout.write(JSON.stringify({
+    ts: new Date().toISOString(),
+    level: 'info',
+    event: 'listening',
+    port: cfg.PORT,
+    r2_status: r2Status(cfg)
+  }) + '\n');
+});
 const abort = new AbortController();
 if (cfg.TELEGRAM_MODE === 'cloud_poll') runPoller(pool,cfg,abort.signal).catch(() => {
   process.stderr.write(JSON.stringify({ts:new Date().toISOString(),level:'error',event:'poller_stopped'})+'\n');

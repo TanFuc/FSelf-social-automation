@@ -75,3 +75,8 @@
 - Added a streaming Standard-class PUT adapter and local signed GET generation in `app/src/r2.ts`, using pinned AWS SDK packages. The PUT uses an explicit checksum, deterministic staging key and conditional create, and returns UNKNOWN on failure without an SDK retry.
 - `corepack pnpm check` passed lint, typecheck and 15 unit tests. `bash scripts/test-linux.sh` passed the Docker build, seven migrations, 13 isolated integration tests and PostgreSQL restore drill. R2 tests used a fake HTTP handler.
 - The adapter has no runtime caller. Before production, complete durable staging, account usage and request reconciliation, cleanup, secret mounts and the approved account-specific smoke test. No Cloudflare change or live deployment was made.
+
+## R2 requested with blank settings
+
+- Set `R2_ENABLED=true` in the root template and left the account, bucket and secret file paths blank. Compose passes these values to the service. The startup log distinguishes a disabled request, missing settings and a staging worker that is not ready. The flag does not authorize writes.
+- Verified the rendered Compose environment preserves the blank fields and dry-run mode. Lint, typecheck and 16 unit tests passed. The Windows integration run passed 12 tests, with the FFmpeg test skipped. No existing deployment or Cloudflare account was modified.
