@@ -13,14 +13,18 @@ const slug=`test-${crypto.randomUUID()}`;
 const chat=Number('8'+Math.floor(Math.random()*1e8));
 const user=chat+1;
 const cfg=loadConfig({
-  DATABASE_URL:url, INTERNAL_API_KEY:'test-key-01234567890123456789', BRAND_SLUG:slug,
+  DATABASE_URL:url, INTERNAL_API_KEY:'test-key-01234567890123456789',
   TELEGRAM_MODE:'mock',TELEGRAM_ALLOWED_CHAT_IDS:String(chat),TELEGRAM_ALLOWED_USER_IDS:String(user)
 });
 let seq=1000;
 function msg(message_id:number, extra:Record<string,unknown>) {
   return {update_id:seq++,message:{message_id,chat:{id:chat,type:'private'},from:{id:user},...extra}};
 }
-test.before(async()=>{await pool.query('INSERT INTO social.brands(slug,name) VALUES($1,$2)',[slug,'Synthetic test brand']);});
+test.before(async()=>{
+  const inserted=await pool.query<{id:string}>('INSERT INTO social.brands(slug,name) VALUES($1,$2) RETURNING id',[slug,'Synthetic test brand']);
+  await pool.query(`INSERT INTO social.telegram_chat_bindings(bot_alias,chat_id,brand_id,is_default)
+    VALUES($1,$2,$3,true)`,[cfg.BOT_ALIAS,chat,inserted.rows[0]!.id]);
+});
 test.after(async()=>{
   await pool.query(`DELETE FROM social.input_group_revisions WHERE group_id IN
     (SELECT g.id FROM social.input_groups g JOIN social.batches b ON b.id=g.batch_id WHERE b.chat_id=$1)`,[chat]);
@@ -29,6 +33,7 @@ test.after(async()=>{
   await pool.query(`DELETE FROM social.input_groups WHERE batch_id IN (SELECT id FROM social.batches WHERE chat_id=$1)`,[chat]);
   await pool.query('DELETE FROM social.batches WHERE chat_id=$1',[chat]);
   await pool.query('DELETE FROM social.source_events WHERE chat_id=$1',[chat]);
+  await pool.query('DELETE FROM social.telegram_chat_bindings WHERE chat_id=$1',[chat]);
   await pool.query('DELETE FROM social.brands WHERE slug=$1',[slug]);
   await pool.end();
 });

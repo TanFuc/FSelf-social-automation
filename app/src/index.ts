@@ -20,9 +20,8 @@ const server = createServer(async (req,res) => {
   if (req.url === '/healthz') return send(200,{ok:true});
   if (req.url === '/readyz') {
     try {
-      const brand=await pool.query('SELECT 1 FROM social.brands WHERE slug=$1 AND enabled=true',[cfg.BRAND_SLUG]);
-      if(!brand.rowCount) return send(503,{ok:false,error:{code:'BRAND_NOT_CONFIGURED'}});
-      return send(200,{ok:true});
+      const brands = await pool.query<{ n: string }>('SELECT COUNT(*)::text AS n FROM social.brands WHERE enabled=true');
+      return send(200, { ok: true, enabled_brands: Number(brands.rows[0]?.n ?? 0), r2_status: r2Status(cfg) });
     }
     catch { return send(503,{ok:false,error:{code:'DB_UNAVAILABLE'}}); }
   }

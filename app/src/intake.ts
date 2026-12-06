@@ -59,6 +59,23 @@ async function applyCaption(c: pg.PoolClient, groupId: string, caption: string, 
   return errors;
 }
 
+async function resolveChatBrand(c: pg.PoolClient, botAlias: string, chatId: number): Promise<string | null> {
+  const bound = await c.query<{ brand_id: string }>(`
+    SELECT b.id AS brand_id
+    FROM social.telegram_chat_bindings t
+    JOIN social.brands b ON b.id = t.brand_id
+    WHERE t.bot_alias = $1 AND t.chat_id = $2 AND t.is_default = true AND b.enabled = true
+    LIMIT 1
+  `, [botAlias, chatId]);
+  if (bound.rows[0]) return bound.rows[0].brand_id;
+
+  const enabledBrands = await c.query<{ id: string }>(
+    'SELECT id FROM social.brands WHERE enabled = true ORDER BY created_at ASC LIMIT 2'
+  );
+  if (enabledBrands.rows.length === 1) return enabledBrands.rows[0]!.id;
+  return null;
+}
+
 export async function ingestUpdate(pool: pg.Pool, cfg: Config, raw: unknown): Promise<IntakeResult> {
   const u = updateSchema.parse(raw);
   const m = u.message;
@@ -76,19 +93,50 @@ export async function ingestUpdate(pool: pg.Pool, cfg: Config, raw: unknown): Pr
       await c.query('COMMIT');
       return {code: 'UNAUTHORIZED'};
     }
-    const brand = await c.query<{id:string}>('SELECT id FROM social.brands WHERE slug=$1 AND enabled=true', [cfg.BRAND_SLUG]);
-    if (!brand.rows[0]) throw new Error('Brand not configured');
+    const text = m.text?.trim() ?? '';
+    if (text.startsWith('/brand ')) {
+      const slug = /^\/brand\s+([a-z0-9][a-z0-9-]{0,63})$/iu.exec(text)?.[1]?.toLowerCase();
+      const target = slug
+        ? await c.query<{ id: string; name: string }>('SELECT id, name FROM social.brands WHERE slug=$1 AND enabled=true', [slug])
+        : null;
+      await c.query(`INSERT INTO social.source_events(bot_alias,update_id,chat_id,message_id,album_id,kind)
+        VALUES($1,$2,$3,$4,$5,'command')`, [cfg.BOT_ALIAS, u.update_id, chatId, m.message_id, null]);
+      await c.query(`INSERT INTO social.telegram_cursor(bot_alias,next_offset) VALUES($1,$2)
+        ON CONFLICT(bot_alias) DO UPDATE SET next_offset=GREATEST(social.telegram_cursor.next_offset,EXCLUDED.next_offset)`, [cfg.BOT_ALIAS, u.update_id + 1]);
+      if (!target?.rows[0]) {
+        await c.query('COMMIT');
+        return { code: 'BRAND_NOT_FOUND', summary: 'Không tìm thấy Brand đang bật với slug này.' };
+      }
+      const openAny = await c.query(`SELECT id FROM social.batches
+        WHERE bot_alias=$1 AND chat_id=$2 AND state IN ('OPEN','CLOSE_REQUESTED','NEEDS_INPUT') LIMIT 1`, [cfg.BOT_ALIAS, chatId]);
+      if (openAny.rowCount) {
+        await c.query('COMMIT');
+        return { code: 'BATCH_EXISTS', summary: 'Đang có batch mở. Hãy /done hoặc /cancel trước khi đổi Brand.' };
+      }
+      await c.query('UPDATE social.telegram_chat_bindings SET is_default=false, updated_at=now() WHERE bot_alias=$1 AND chat_id=$2', [cfg.BOT_ALIAS, chatId]);
+      await c.query(`INSERT INTO social.telegram_chat_bindings(bot_alias,chat_id,brand_id,is_default)
+        VALUES($1,$2,$3,true)
+        ON CONFLICT(bot_alias,chat_id,brand_id) DO UPDATE SET is_default=true, updated_at=now()`, [cfg.BOT_ALIAS, chatId, target.rows[0].id]);
+      await c.query('COMMIT');
+      return { code: 'BRAND_SWITCHED', summary: `Đã chuyển Brand mặc định sang: ${target.rows[0].name}` };
+    }
+    const brandId = await resolveChatBrand(c, cfg.BOT_ALIAS, chatId);
+    if (!brandId) {
+      await c.query(`INSERT INTO social.telegram_cursor(bot_alias,next_offset) VALUES($1,$2)
+        ON CONFLICT(bot_alias) DO UPDATE SET next_offset=GREATEST(social.telegram_cursor.next_offset,EXCLUDED.next_offset)`, [cfg.BOT_ALIAS, u.update_id + 1]);
+      await c.query('COMMIT');
+      return { code: 'BRAND_BINDING_REQUIRED', summary: 'Chưa xác định Brand cho chat này. Hãy tạo/gắn Brand trên SaaS hoặc gửi /brand <slug>.' };
+    }
     const descriptor = mediaDescriptor(m);
     const kind = descriptor?.kind ?? (m.text?.startsWith('/') ? 'command' : 'text');
     const event = await c.query<{id:string}>(`INSERT INTO social.source_events(bot_alias,update_id,chat_id,message_id,album_id,kind)
       VALUES($1,$2,$3,$4,$5,$6) RETURNING id`, [cfg.BOT_ALIAS,u.update_id,chatId,m.message_id,m.media_group_id ?? null,kind]);
     await c.query(`INSERT INTO social.telegram_cursor(bot_alias,next_offset) VALUES($1,$2)
       ON CONFLICT(bot_alias) DO UPDATE SET next_offset=GREATEST(social.telegram_cursor.next_offset,EXCLUDED.next_offset)`, [cfg.BOT_ALIAS,u.update_id + 1]);
-    const batch = await activeBatch(c, brand.rows[0].id, cfg.BOT_ALIAS, chatId);
-    const text = m.text?.trim() ?? '';
+    const batch = await activeBatch(c, brandId, cfg.BOT_ALIAS, chatId);
     let result: IntakeResult = {code: 'HELP'};
     if (text === '/help' || (!descriptor && text && !text.startsWith('/'))) {
-      result={code:'HELP',summary:'Gửi /new, rồi ảnh/video kèm caption SP: ... và TAG: ...; gửi /done. Dùng /drafts để xem bản nháp.'};
+      result={code:'HELP',summary:'Gửi /new, rồi ảnh/video kèm caption SP: ... và TAG: ...; gửi /done. Dùng /drafts để xem bản nháp, /brand <slug> để đổi Brand.'};
     } else if (text === '/status') {
       if(!batch) result={code:'NO_OPEN_BATCH'};
       else {
@@ -100,22 +148,22 @@ export async function ingestUpdate(pool: pg.Pool, cfg: Config, raw: unknown): Pr
       const drafts=await c.query<{id:string;platform:string;caption:string;state:string}>(`SELECT d.id,a.platform,d.caption,d.state
         FROM social.drafts d JOIN social.social_accounts a ON a.id=d.account_id
         JOIN social.content_plans p ON p.id=d.plan_id JOIN social.batches b ON b.id=p.batch_id
-        WHERE b.brand_id=$1 AND b.chat_id=$2 ORDER BY d.created_at DESC LIMIT 12`,[brand.rows[0].id,chatId]);
+        WHERE b.brand_id=$1 AND b.chat_id=$2 ORDER BY d.created_at DESC LIMIT 12`,[brandId,chatId]);
       result={code:'DRAFTS',summary:drafts.rows.map(d=>`${d.platform} ${d.state}\n${d.caption}\n/approve ${d.id}`).join('\n\n').slice(0,3500)||'Chưa có bản nháp'};
     } else if (text.startsWith('/approve ')) {
       const id=/^\/approve\s+([0-9a-f-]{36})$/iu.exec(text)?.[1];
-      result={code:id?await approveDraft(c,brand.rows[0].id,chatId,userId,id):'INVALID_INPUT'};
+      result={code:id?await approveDraft(c,brandId,chatId,userId,id):'INVALID_INPUT'};
     } else if (text === '/new') {
       if (batch) result = {code: 'BATCH_EXISTS', batchId: batch.id};
       else {
         const q = await c.query<{id:string}>(`INSERT INTO social.batches(brand_id,bot_alias,chat_id,owner_user_id,state)
-          VALUES($1,$2,$3,$4,'OPEN') RETURNING id`, [brand.rows[0].id,cfg.BOT_ALIAS,chatId,userId]);
+          VALUES($1,$2,$3,$4,'OPEN') RETURNING id`, [brandId,cfg.BOT_ALIAS,chatId,userId]);
         result = {code: 'BATCH_OPEN', batchId: q.rows[0]!.id};
       }
     } else if (text === '/done') {
       if (!batch) {
         const latest=await c.query<{id:string;state:string}>(`SELECT id,state FROM social.batches
-          WHERE brand_id=$1 AND bot_alias=$2 AND chat_id=$3 ORDER BY created_at DESC LIMIT 1`,[brand.rows[0].id,cfg.BOT_ALIAS,chatId]);
+          WHERE brand_id=$1 AND bot_alias=$2 AND chat_id=$3 ORDER BY created_at DESC LIMIT 1`,[brandId,cfg.BOT_ALIAS,chatId]);
         result = latest.rows[0]?.state==='SEALED' ? {code:'SEALED',batchId:latest.rows[0].id} : {code:'E_BATCH_REQUIRED'};
       }
       else {

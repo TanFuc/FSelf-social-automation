@@ -5,7 +5,8 @@ const schema = z.object({
   APP_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DATABASE_URL: z.string().min(1),
   INTERNAL_API_KEY: z.string().min(20),
-  BRAND_SLUG: z.string().min(1),
+  SAAS_SESSION_SECRET: z.string().trim().default(''),
+  SAAS_CREDENTIAL_ENCRYPTION_KEY_FILE: z.string().trim().default(''),
   BOT_ALIAS: z.string().default('primary'),
   TELEGRAM_MODE: z.enum(['mock', 'cloud_poll']).default('mock'),
   TELEGRAM_BOT_TOKEN: z.string().default(''),
@@ -41,8 +42,21 @@ export function r2Status(config: Config): 'disabled' | 'blocked_missing_config' 
   return 'blocked_not_ready';
 }
 
+export function saasSecurityStatus(config: Config): {
+  sessionReady: boolean;
+  credentialEncryptionReady: boolean;
+} {
+  return {
+    sessionReady: config.SAAS_SESSION_SECRET.length >= 32,
+    credentialEncryptionReady: config.SAAS_CREDENTIAL_ENCRYPTION_KEY_FILE.length > 0
+  };
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const c = schema.parse(env);
+  if (c.SAAS_SESSION_SECRET.length > 0 && c.SAAS_SESSION_SECRET.length < 32) {
+    throw new Error('SAAS_SESSION_SECRET must be at least 32 characters when provided');
+  }
   if (c.TELEGRAM_MODE !== 'mock' && (!c.TELEGRAM_BOT_TOKEN || !c.TELEGRAM_ALLOWED_CHAT_IDS.length || !c.TELEGRAM_ALLOWED_USER_IDS.length)) {
     throw new Error('Telegram polling requires token and explicit chat/user allowlists');
   }

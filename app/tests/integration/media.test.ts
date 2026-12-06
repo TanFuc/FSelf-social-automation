@@ -22,11 +22,15 @@ const root=await mkdtemp(join(tmpdir(),'social-hub-media-'));
 const slug=`test-${crypto.randomUUID()}`;
 const chat=Number('7'+Math.floor(Math.random()*1e8));
 const user=chat+1;
-const cfg=loadConfig({DATABASE_URL:url,INTERNAL_API_KEY:'test-key-01234567890123456789',BRAND_SLUG:slug,
+const cfg=loadConfig({DATABASE_URL:url,INTERNAL_API_KEY:'test-key-01234567890123456789',
   TELEGRAM_MODE:'mock',TELEGRAM_ALLOWED_CHAT_IDS:String(chat),TELEGRAM_ALLOWED_USER_IDS:String(user),MEDIA_ROOT:root,DISK_MIN_FREE_GB:'1'});
 let id=3000;
 function update(message_id:number,extra:Record<string,unknown>){return {update_id:id++,message:{message_id,chat:{id:chat,type:'private'},from:{id:user},...extra}};}
-test.before(async()=>{await pool.query('INSERT INTO social.brands(slug,name) VALUES($1,$2)',[slug,'Synthetic media brand']);});
+test.before(async()=>{
+  const inserted=await pool.query<{id:string}>('INSERT INTO social.brands(slug,name) VALUES($1,$2) RETURNING id',[slug,'Synthetic media brand']);
+  await pool.query(`INSERT INTO social.telegram_chat_bindings(bot_alias,chat_id,brand_id,is_default)
+    VALUES($1,$2,$3,true)`,[cfg.BOT_ALIAS,chat,inserted.rows[0]!.id]);
+});
 test.after(async()=>{await pool.end();await rm(root,{recursive:true,force:true});});
 
 test('T35: streamed image through approval and four dry-run jobs',async()=>{

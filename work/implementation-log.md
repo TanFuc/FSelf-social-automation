@@ -80,3 +80,20 @@
 
 - Set `R2_ENABLED=true` in the root template and left the account, bucket and secret file paths blank. Compose passes these values to the service. The startup log distinguishes a disabled request, missing settings and a staging worker that is not ready. The flag does not authorize writes.
 - Verified the rendered Compose environment preserves the blank fields and dry-run mode. Lint, typecheck and 16 unit tests passed. The Windows integration run passed 12 tests, with the FFmpeg test skipped. No existing deployment or Cloudflare account was modified.
+
+
+## 06/12/2026 — Phase S0 (DESIGN.md) & Phase S1 (SaaS Migrations 008–010 + Env Refactor)
+
+- **Branch:** `feat/saas-s0-s1-foundation`
+- **Goal & decisions:** Execute approved ADR-016 Phase S0 (`DESIGN.md` design system) and Phase S1 (PostgreSQL migrations 008–010 for multi-brand/multi-account/encrypted credentials/prompt templates, plus env refactor removing `BRAND_SLUG`/`BRAND_NAME` from `.env` and `docker-compose.yml`).
+- **Changed files:**
+  - Specs & Design System: `DESIGN.md`, `PRODUCT.md`, `.impeccable/config.json`, `docs/INDEX.md`, `docs/architecture/decisions.md`, `docs/architecture/system-design.md`, `docs/product/requirements.md`, `docs/product/saas-web-spec.md`, `docs/technical/configuration.md`, `docs/technical/data-model.md`, `docs/technical/api-contract.md`, `work/saas-implementation-plan.md`.
+  - Env & Compose: `.env.example`, `docker-compose.yml`.
+  - Migrations & Backend: `app/database/migrations/008_saas_brands_and_bindings.sql`, `009_encrypted_social_credentials.sql`, `010_prompt_templates.sql`, `app/src/config.ts`, `app/src/index.ts`, `app/src/intake.ts`, `app/scripts/seed-brand.ts`.
+  - Tests: `app/tests/unit/config.test.ts`, `app/tests/integration/intake.test.ts`, `app/tests/integration/media.test.ts`, `app/tests/integration/saas-migrations.test.ts`.
+- **Commands actually run:**
+  - `cd app; npm run check` → PASS (ESLint, `tsc --noEmit`, 17/17 unit tests).
+  - `powershell -ExecutionPolicy Bypass -File app/scripts/test-integration.ps1` → PASS (disposable PostgreSQL, migrations 001–010 applied cleanly, 15/16 integration tests passed, 1 Linux-only FFmpeg test skipped, 0 failed).
+  - `docker compose config --quiet` (WSL, synthetic env without `BRAND_SLUG`) → PASS (`COMPOSE_OK`).
+- **Risks / remaining:** R2 remains fail-closed (`blocked_missing_config` / `blocked_not_ready`) and `PUBLISH_MODE=dry_run` locked. No live provider calls made.
+- **Next action:** Phase S2 — SaaS Backend API (`/api/v1/*`), AES-256-GCM credential encryption module, auth/CSRF middleware, and prompt compiler/preview endpoints.

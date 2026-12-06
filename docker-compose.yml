@@ -22,8 +22,8 @@ services:
       TZ: ${TZ:-Asia/Ho_Chi_Minh}
       DATABASE_URL: ${DATABASE_URL:?Set a local social database URL}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set a local internal key}
-      BRAND_SLUG: ${BRAND_SLUG:?Set a local brand slug}
-      BRAND_NAME: ${BRAND_NAME:-}
+      SAAS_SESSION_SECRET: ${SAAS_SESSION_SECRET:-}
+      SAAS_CREDENTIAL_ENCRYPTION_KEY_FILE: ${SAAS_CREDENTIAL_ENCRYPTION_KEY_FILE:-}
       BOT_ALIAS: ${BOT_ALIAS:-primary}
       TELEGRAM_MODE: ${TELEGRAM_MODE:-mock}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
