@@ -97,3 +97,19 @@
   - `docker compose config --quiet` (WSL, synthetic env without `BRAND_SLUG`) → PASS (`COMPOSE_OK`).
 - **Risks / remaining:** R2 remains fail-closed (`blocked_missing_config` / `blocked_not_ready`) and `PUBLISH_MODE=dry_run` locked. No live provider calls made.
 - **Next action:** Phase S2 — SaaS Backend API (`/api/v1/*`), AES-256-GCM credential encryption module, auth/CSRF middleware, and prompt compiler/preview endpoints.
+
+
+## 06/12/2026 — Phase S2 (SaaS Backend API /api/v1/*, AES-256-GCM Encryption, Auth/CSRF & Prompt Engine)
+
+- **Branch:** `feat/saas-s2-backend-api` (branched from `feat/saas-s0-s1-foundation`)
+- **Goal & decisions:** Implement the full SaaS Backend API (`/api/v1/*`) in `app/` with zero new runtime dependencies (pure Node.js 24 `node:crypto` + `pg` + `zod`), covering HttpOnly session auth + CSRF, AES-256-GCM write-only social credential encryption, dynamic N-brand & N-account-per-platform management, prompt template versioning/sanitizer/rollback/dry-run preview, Telegram chat bindings, draft revision edit/approval, GMT+7 schedule, and system guard status.
+- **Changed files:**
+  - Migration: `app/database/migrations/011_saas_approval_actor.sql` (`approvals.saas_user_id`, `jobs` `CANCELLED` state).
+  - Backend modules: `app/src/crypto.ts`, `app/src/saas-auth.ts`, `app/src/prompts.ts`, `app/src/saas-service.ts`, `app/src/saas-router.ts`, `app/src/server.ts`, `app/src/index.ts`.
+  - CLI bootstrap: `app/scripts/seed-admin.ts`.
+  - Tests: `app/tests/unit/crypto.test.ts`, `app/tests/unit/prompts.test.ts`, `app/tests/integration/saas-api.test.ts`.
+- **Commands actually run:**
+  - `cd app; npm run check` → PASS (ESLint, `tsc --noEmit`, 23/23 unit tests).
+  - `powershell -ExecutionPolicy Bypass -File app/scripts/test-integration.ps1` → PASS (disposable PostgreSQL, migrations 001–011 applied cleanly, 16/17 integration tests passed, 1 Linux-only FFmpeg skip, 0 failed).
+- **Risks / remaining:** Live provider token verification calls (`verifySocialAccount`) run in safe `dry_run_preflight` mode until live adapters & owner approval gates are enabled. R2 writes remain fail-closed.
+- **Next action:** Phase S3 — Separated Frontend (`web/` with React + Vite + TypeScript + DESIGN.md tokens) for Login, Brand Management, Multi-Account Social Hub, Prompt Editor & Telegram Bindings.
