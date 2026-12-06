@@ -2,7 +2,7 @@
 
 | Nhóm | Files | Khi đọc |
 |---|---|---|
-| Product | product/requirements.md, business-rules.md, use-cases.md, keyword-system.md, content-strategy.md | Trước coding |
+| Product | product/requirements.md, saas-web-spec.md, business-rules.md, use-cases.md, keyword-system.md, content-strategy.md | Trước coding |
 | Architecture | architecture/system-design.md, decisions.md, lifecycle-state.md, repository-layout.md | Foundation |
 | Technical | technical/data-model.md, api-contract.md, configuration.md, media-processing.md, quota-guard.md, scheduler-reliability.md | Foundation + service |
 | Integrations | integrations/telegram.md, cloudflare-r2.md, gemini.md, meta-auth.md, facebook-page.md, instagram.md, threads.md, facebook-personal.md, references.md | Adapter implementation |

@@ -1,7 +1,7 @@
 # Product Requirements Document (PRD)
 
 ## Problem / outcome
-Hiện người bán nhận danh sách cá bằng ảnh/video và text trong Zalo. Cần giảm thao tác viết caption, chọn ảnh, lên lịch và đăng riêng nhiều mạng xã hội. Chọn ảnh/video từ Zalo là thủ công; phần còn lại automation local. Trải nghiệm duy nhất của người vận hành là Telegram; không xây frontend riêng trong MVP.
+Hiện người bán nhận danh sách cá bằng ảnh/video và text trong Zalo. Cần giảm thao tác viết caption, chọn ảnh, lên lịch và đăng riêng nhiều mạng xã hội. Chọn ảnh/video từ Zalo là thủ công; phần còn lại automation local. Theo **ADR-016**, hệ thống vận hành qua **2 bề mặt song song**: Telegram bot (nhập liệu nhanh di động) và **Website SaaS nội bộ/tự host** để chủ động thêm/quản lý nhiều brand và nhiều tài khoản mạng xã hội trên mỗi nền tảng (>1 Facebook Page, >1 Instagram, >1 Threads, >1 Facebook cá nhân manual pack), duyệt bài, xem lịch GMT+7 và theo dõi quota/R2. `.env` chỉ cấu hình Database, Telegram, R2 và các khóa bảo mật/runtime lõi.
 
 ## Phạm vi và priority
 | ID | Priority | Yêu cầu | Tiêu chí chính |
@@ -23,6 +23,10 @@ Hiện người bán nhận danh sách cá bằng ảnh/video và text trong Zal
 | FR-15 | P1 | Multi-brand | Bảng brand/account tách; UI Telegram |
 | FR-16 | P1 | Large Telegram files | Local Bot API hoặc owner đưa file local nếu cloud cap |
 | FR-17 | P2 | Vision optional/Ollama | Chỉ khi cần; không ép model trả phí |
+| FR-18 | P0 | SaaS Web UI quản lý N Brands | Tạo/sửa brand, profile, tone, keyword dictionary, timezone từ web; không cấu hình brand qua `.env` |
+| FR-19 | P0 | SaaS Multi-Account Social Hub | Chủ động thêm/quản lý nhiều tài khoản trên mỗi nền tảng (>1 FB Page, >1 IG, >1 Threads, >1 FB Personal manual) cho từng brand |
+| FR-20 | P0 | Quản lý credential & allowlist an toàn trong SaaS | Lưu token mã hóa AES-256-GCM tại DB (write-only), kiểm tra capability, revoke tức thì, mặc định `dry_run` + `allowlisted=false` |
+| FR-21 | P0 | SaaS Preview, Approval, Schedule & Guard Monitor | Duyệt/sửa draft theo revision + target account, lịch đăng GMT+7, tải manual pack FB cá nhân, theo dõi R2/Quota/Disk |
 
 ## Nonfunctional
 - NFR-01: chi phí dịch vụ mục tiêu 0; fail-closed nếu policy/quotas không rõ; R2 pay-as-you-go không bảo đảm zero tuyệt đối.
@@ -34,7 +38,7 @@ Hiện người bán nhận danh sách cá bằng ảnh/video và text trong Zal
 - NFR-07: tiếng Việt, mobile-friendly Telegram, ít thao tác.
 
 ## Ngoài phạm vi
-Zalo API/cookie; tự động Facebook profile; ads/boost; trả lời bình luận tự động; scrap khách hàng; OCR mặc định; S3 local; paid SaaS; tự tạo ảnh/video AI; public website/dashboard; analytics giả định; multi-tenant SaaS thương mại.
+Zalo API/cookie; tự động Facebook profile; ads/boost; trả lời bình luận tự động; scrap khách hàng; OCR mặc định; S3 local; paid SaaS thương mại hóa/resale n8n cho bên thứ ba; tự tạo ảnh/video AI; analytics giả định; lưu plaintext token trong DB hoặc trả token ra frontend.
 
 ## Thành công
 Owner có thể gửi media một lần, sinh 4 bản caption, duyệt 3 kênh API + manual FB profile, thấy trạng thái từng bài và lịch sử, không mất dữ liệu khi restart, quota guard ngăn thao tác không phù hợp. Chỉ gọi live sau gate. Biện pháp chi phí không đồng nghĩa cam kết hóa đơn 0.

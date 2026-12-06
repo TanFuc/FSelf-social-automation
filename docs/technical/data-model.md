@@ -4,9 +4,15 @@ Use schema `social`, UUID PKs (`gen_random_uuid()` if supported), timestamptz UT
 
 | Table | Core fields (in addition to PK/timestamps) | Constraints/indexes |
 |---|---|---|
-| brands | slug, name, timezone, config jsonb, enabled | unique slug |
+| saas_users | email/username, password_hash, role (`owner`/`operator`), enabled, last_login_at | unique email/username |
+| saas_sessions | user_id, token_hash, expires_at, revoked_at | unique token_hash; index user_id |
+| brands | slug, name, timezone, profile jsonb, keyword_dictionary jsonb, config jsonb, enabled, updated_at | unique slug; managed dynamically via SaaS UI |
 | authorized_users | brand_id, tg_user_id, tg_chat_id, role, enabled | unique brand/user/chat |
-| social_accounts | brand_id, platform, external_id, credential_ref, capability_snapshot, enabled | unique platform/external_id; brand ownership |
+| telegram_chat_bindings | bot_alias, chat_id, brand_id, is_default, updated_at | unique (bot_alias, chat_id, brand_id); partial unique default brand per (bot_alias, chat_id) |
+| social_accounts | brand_id, platform (`facebook_page`/`instagram`/`threads`/`facebook_personal`), display_name, external_id, publish_mode (`dry_run`/`semi_auto`/`manual_pack`), daily_post_limit, slots_config jsonb, allowlisted, credential_ref, capability_snapshot, enabled | unique (platform, external_id); index (brand_id, platform); N accounts per brand/platform supported |
+| social_account_credentials | account_id, cipher_text, iv, auth_tag, key_version, token_expires_at, scopes text[], last_verified_at, revoked_at | unique active account_id; AES-256-GCM encrypted at rest; never returned to client |
+| prompt_templates | brand_id, scope (`brand_default`/`platform`/`account`), platform nullable, account_id nullable, name, active_version_id, enabled, updated_at | unique active scope per (brand_id, scope, platform, account_id); system safety/output-contract remains locked in backend |
+| prompt_template_versions | template_id, version, system_instructions, user_prompt_template, variables_schema jsonb, created_by, change_note, created_at | unique (template_id, version); immutable history for rollback & audit |
 | telegram_cursor | bot_alias, next_offset, lease_until, fence | PK alias |
 | source_events | bot_alias, update_id, chat_id, message_id, album_id, payload_redacted, received_at | unique bot/update; index chat/album |
 | batches | brand_id, chat_id, state, requested_close_at, stock_valid_until, snapshot_version | partial unique open batch per chat/brand |

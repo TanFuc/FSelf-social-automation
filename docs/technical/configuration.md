@@ -1,8 +1,10 @@
 # Configuration specification
 
-All env below are APPLICATION config except documented n8n/PG settings. Bootstrap defaults dry-run, no paid operation. Pin exact versions after preflight. Validate env at startup, reject invalid booleans/numbers/unsupported features. `LIVE` and R2 activation separate approvals. No real keys in repository.
+All env below are APPLICATION infrastructure/bootstrap config except documented n8n/PG settings. Per **ADR-016**, `.env` configures **only Database, Telegram, Cloudflare R2, and core runtime/security keys**. **Brands** (1..N), brand profiles/keywords, **Telegram-to-brand bindings**, and **Social Accounts** (multiple Facebook Pages, Instagram Professional, Threads, Facebook Personal manual packs) are **NOT** configured in `.env` — they are added and managed dynamically in PostgreSQL via the **SaaS Web UI**.
 
-This table describes the target configuration. The [root template](../../.env.example) uses `R2_ENABLED=true` to request R2 with the account, bucket and secret file paths left blank. Compose and the app default to `false` when the flag is absent. Requesting R2 reports its blocked status and cannot authorize writes.
+Bootstrap defaults dry-run, no paid operation. Pin exact versions after preflight. Validate env at startup, reject invalid booleans/numbers/unsupported features. `LIVE` and R2 activation separate approvals. No real keys in repository.
+
+This table describes the target configuration. The [root template](../../.env.example) uses `R2_ENABLED=true` to request R2 with `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID_FILE`, and `R2_SECRET_ACCESS_KEY_FILE` left blank. Compose and the app default `R2_ENABLED` to `false` when the flag is absent. Requesting R2 reports its blocked status and cannot authorize writes until configuration, secret files, and staging preflight pass.
 
 | Variable | Default | Notes |
 |---|---|---|
@@ -10,6 +12,8 @@ This table describes the target configuration. The [root template](../../.env.ex
 | TZ | Asia/Ho_Chi_Minh | container timezone; DB timestamps UTC |
 | DATABASE_URL | required | secret, app schema/social role |
 | INTERNAL_API_KEY | required | high entropy, private network |
+| SAAS_SESSION_SECRET | required (SaaS) | high entropy secret for SaaS web session signing |
+| SAAS_CREDENTIAL_ENCRYPTION_KEY_FILE | empty | path inside container to 32-byte master key for AES-256-GCM encryption of SaaS-added social account tokens |
 | TELEGRAM_MODE | mock | mock/cloud_poll/local_poll |
 | TELEGRAM_BOT_TOKEN | empty | secret |
 | TELEGRAM_API_BASE | https://api.telegram.org | local override only allowlisted |
